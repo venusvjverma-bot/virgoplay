@@ -1518,20 +1518,23 @@ function RoleImageProduction({
   const isAtlasCloud = (activeProvider ?? '').toLowerCase().includes('atlas');
   const providerLoading = activeProvider === null;
 
-  // Detect edits — any change from saved values makes Generate disabled until Save
+  // Detect edits — any change from saved values makes Generate disabled until Save.
+  // Compare only the config for the active provider: the other config state is
+  // stale by design (both map onto the same saved gen_model/gen_ratio columns).
   useEffect(() => {
     if (providerLoading) { setIsDirty(false); return; }
     const dirty =
       prompt !== (role.role_prompt ?? '') ||
-      genConfig.model !== (role.gen_model || 'FLUX_KLEIN_NSFW') ||
-      genConfig.ratio !== (role.gen_ratio || '9:16') ||
-      genConfig.batch_size !== String(role.gen_number_of_images || 1) ||
-      (isAtlasCloud && (
+      (isAtlasCloud ? (
         atlasConfig.model !== (role.gen_model || ATLAS_DEFAULTS.model) ||
         atlasConfig.size !== (role.gen_ratio || ATLAS_DEFAULTS.size) ||
         atlasConfig.output_format !== (role.gen_output_format || ATLAS_DEFAULTS.output_format) ||
         atlasConfig.thinking !== (role.gen_thinking || ATLAS_DEFAULTS.thinking) ||
         atlasConfig.prompt_optimization_mode !== (role.gen_prompt_optimization_mode || ATLAS_DEFAULTS.prompt_optimization_mode)
+      ) : (
+        genConfig.model !== (role.gen_model || 'FLUX_KLEIN_NSFW') ||
+        genConfig.ratio !== (role.gen_ratio || '9:16') ||
+        genConfig.batch_size !== String(role.gen_number_of_images || 1)
       ));
     setIsDirty(dirty);
   }, [prompt, genConfig, role, isAtlasCloud, atlasConfig, providerLoading]);
@@ -4202,6 +4205,12 @@ function SceneImageProduction({
     return () => { cancelled = true; };
   }, []);
 
+  // Compare only the config for the active provider: genConfig, atlasConfig and
+  // hfConfig all map onto the same saved columns, so the inactive states are
+  // stale by design and would otherwise keep the panel permanently "dirty"
+  // after a save from the active provider.
+  const isHuggingFace = activeProvider.toLowerCase().includes('hugging');
+  const isAtlasCloud = activeProvider.toLowerCase().includes('atlas');
   useEffect(() => {
     const base = savedSceneConfig ?? {
       prompt: '', description: '', tags: '',
@@ -4219,24 +4228,26 @@ function SceneImageProduction({
       prompt !== base.prompt ||
       description !== base.description ||
       tags !== base.tags ||
-      genConfig.model !== base.gen_model ||
-      genConfig.ratio !== base.gen_ratio ||
-      genConfig.batch_size !== base.gen_number_of_images ||
-      atlasConfig.model !== base.atlas_model ||
-      atlasConfig.size !== base.atlas_size ||
-      atlasConfig.output_format !== base.atlas_output_format ||
-      atlasConfig.thinking !== base.atlas_thinking ||
-      atlasConfig.prompt_optimization_mode !== base.atlas_prompt_optimization_mode ||
-      hfConfig.lora_adapter !== base.hf_lora_adapter ||
-      hfConfig.seed !== base.hf_seed ||
-      hfConfig.randomize_seed !== base.hf_randomize_seed ||
-      hfConfig.guidance_scale !== base.hf_guidance_scale ||
-      hfConfig.steps !== base.hf_steps;
+      (isAtlasCloud ? (
+        atlasConfig.model !== base.atlas_model ||
+        atlasConfig.size !== base.atlas_size ||
+        atlasConfig.output_format !== base.atlas_output_format ||
+        atlasConfig.thinking !== base.atlas_thinking ||
+        atlasConfig.prompt_optimization_mode !== base.atlas_prompt_optimization_mode
+      ) : isHuggingFace ? (
+        hfConfig.lora_adapter !== base.hf_lora_adapter ||
+        hfConfig.seed !== base.hf_seed ||
+        hfConfig.randomize_seed !== base.hf_randomize_seed ||
+        hfConfig.guidance_scale !== base.hf_guidance_scale ||
+        hfConfig.steps !== base.hf_steps
+      ) : (
+        genConfig.model !== base.gen_model ||
+        genConfig.ratio !== base.gen_ratio ||
+        genConfig.batch_size !== base.gen_number_of_images
+      ));
     setIsDirty(dirty);
-  }, [prompt, description, tags, genConfig, atlasConfig, hfConfig, savedSceneConfig, role]);
+  }, [prompt, description, tags, genConfig, atlasConfig, hfConfig, savedSceneConfig, role, isAtlasCloud, isHuggingFace]);
 
-  const isHuggingFace = activeProvider.toLowerCase().includes('hugging');
-  const isAtlasCloud = activeProvider.toLowerCase().includes('atlas');
   const finalRequest = useMemo(() => {
     if (isAtlasCloud) {
       return JSON.stringify(buildAtlasRequestBody(

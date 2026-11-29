@@ -4,6 +4,25 @@ Newest update at the top. Append new entries below the existing ones after each 
 
 ---
 
+## Fix Generate/Regenerate Button Activation After Atlas Cloud Config Save
+- **Title:** Role/Scene Image Production — Generate/Regenerate Button Stuck Disabled After Saving an Atlas Cloud Model Change
+- **Type:** Implementation — dirty-check fix (button activation state only)
+- **Date:** 2026-11-29
+- **Time:** 17:43 (Swedish local time, Europe/Stockholm)
+- **Root cause (confirmed before any change):** Each panel keeps three parallel in-memory configs (ZenCreator-style `genConfig`, Atlas `atlasConfig`, Hugging Face `hfConfig`) that all save into the same shared columns (`gen_model`/`gen_ratio`/etc.). The dirty-check compared **all three** states against the saved baseline regardless of the active provider. When Atlas Cloud was active, Save wrote `gen_model`/`gen_ratio` from `atlasConfig`, but the stale `genConfig` (still holding the previous model, e.g. `FLUX_KLEIN_NSFW`) could never equal the newly saved Atlas model — so the panel stayed permanently "dirty" and Generate/Regenerate stayed disabled ("Unsaved changes — Save before generating"). Pre-existing bug affecting any Atlas model change; surfaced once Seedream v5.5 was added and first saved.
+- **Files changed (only `src/pages/dashboard/RoleStudioPage.tsx`):**
+  - SceneImageProduction dirty-check effect (~line 4208): now branches by active provider — Atlas compares only `atlasConfig` fields, Hugging Face compares only `hfConfig` fields, otherwise (ZenCreator-style) compares only `genConfig` fields. Moved the `isAtlasCloud`/`isHuggingFace` const declarations above the effect (they were previously declared after it) and added them to the dependency array. No other logic touched.
+  - RoleImageProduction dirty-check effect (~line 1524): same provider-scoped comparison — Atlas mode compares only `atlasConfig` vs the saved role columns; other modes compare only `genConfig` (HF not selectable in this panel).
+- **Preserved (verified unchanged):** Seedream v5.5 API integration and `buildAtlasRequestBody` untouched; all save payloads, generation request payloads, validation rules, and prerequisites untouched; all other disabled conditions intact (empty prompt, missing scene record `sceneProductionId`, `isGenerating`, `isSaving`, `providerLoading`); CharacterStudioV2Page already provider-scoped and untouched; ZenCreator and Hugging Face flows behave exactly as before (their config is still the one compared in those modes); no database, edge function, or other file changes.
+- **Verification results:**
+  - PASS — simulation of the fixed logic, Scene panel: model change is dirty before save; after Atlas save the panel is clean (button active); a stale `genConfig` no longer falsely dirties the Atlas panel; empty prompt keeps the button disabled.
+  - PASS — simulation, Scene panel ZenCreator/HF modes: real edits still dirty, saved state still clean (existing behavior unchanged).
+  - PASS — simulation, Role panel: same four outcomes (Atlas change → dirty → save → clean; Zen mode behavior unchanged).
+  - PASS — `npx tsc -b` and `npm run build` exit 0.
+  - NOT RUN — in-browser click-through (no browser tool here): manual check recommended: Scene Image Production → change Atlas model → Save → Generate/Regenerate should become active; then the same in Role Image Production.
+
+---
+
 ## Add ByteDance Seedream v5.5 Edit Model to Atlas Cloud
 - **Title:** Atlas Cloud — Add bytedance/seedream-v5.5/edit to Scene Image Production / Generation Configuration
 - **Type:** Implementation — new model support (frontend + edge function adapter)
