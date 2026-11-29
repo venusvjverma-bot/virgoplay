@@ -45,3 +45,63 @@ verify_jwt = true
 
 [functions.promo-feedback]
 verify_jwt = false
+
+[functions.generation-dispatcher]
+verify_jwt = true
+
+[functions.generate-role-image]
+verify_jwt = true
+
+[functions.generate-scene-video]
+verify_jwt = true
+
+[functions.generate-character-image]
+verify_jwt = true
+
+[functions.generate-ai-identity]
+verify_jwt = true
+
+[functions.generate-appearance-preview]
+verify_jwt = true
+
+[functions.generate-uniform-preview]
+verify_jwt = true
+
+[functions.generate-image-package]
+verify_jwt = true
+
+[functions.generate-dialogue-package]
+verify_jwt = true
+
+[functions.generate-mt-scene]
+verify_jwt = true
+
+[functions.seed-appearance-previews]
+verify_jwt = true
+
+[functions.seed-body-type-previews]
+verify_jwt = true
+
+[functions.resume-scene-video]
+verify_jwt = true
+
+[functions.fix-existing-video]
+verify_jwt = true
+
+[functions.face-body-compose-test]
+verify_jwt = true
+
+[functions.identity-merge-test]
+verify_jwt = true
+
+[functions.layer-compose-test]
+verify_jwt = true
+
+[functions.probe-promptchan-api]
+verify_jwt = true
+
+[functions.probe-promptchan-chat]
+verify_jwt = true
+
+[functions.test-promptchan-text-to-image]
+verify_jwt = true

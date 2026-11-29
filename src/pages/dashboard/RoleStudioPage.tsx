@@ -57,7 +57,7 @@ import type {
 import { resolveInheritedGenerationConfig } from '../../types/scene';
 import { buildScenePrompt } from '../../lib/scene-prompt-builder';
 import { UniversalPromptSchemaEditor } from '../../components/UniversalPromptSchemaEditor';
-import { GenerationConfigEditor, type GenerationConfigValues, type HuggingFaceConfigValues, type AtlasCloudConfigValues, HF_DEFAULTS, ATLAS_DEFAULTS } from '../../components/GenerationConfigEditor';
+import { GenerationConfigEditor, type GenerationConfigValues, type HuggingFaceConfigValues, type AtlasCloudConfigValues, HF_DEFAULTS, ATLAS_DEFAULTS, buildAtlasRequestBody } from '../../components/GenerationConfigEditor';
 import { PromptGeneratorPanel } from '../../components/PromptGeneratorPanel';
 import { PromptFieldDropdown } from '../../components/PromptFieldDropdown';
 import ScenarioLibrary from './ScenarioLibrary';
@@ -1541,15 +1541,11 @@ function RoleImageProduction({
   const finalRequest = useMemo(() => {
     if (providerLoading) return 'Loading active provider…';
     if (isAtlasCloud) {
-      return JSON.stringify({
-        model: atlasConfig.model,
-        prompt: prompt || '',
-        images: [identityAssetId ?? ''],
-        size: atlasConfig.size,
-        output_format: atlasConfig.output_format,
-        thinking: atlasConfig.thinking,
-        prompt_optimization_mode: atlasConfig.prompt_optimization_mode,
-      }, null, 2);
+      return JSON.stringify(buildAtlasRequestBody(
+        atlasConfig,
+        [identityAssetId ?? ''],
+        prompt || '',
+      ), null, 2);
     }
     if (isHuggingFace) {
       return JSON.stringify({
@@ -4243,15 +4239,11 @@ function SceneImageProduction({
   const isAtlasCloud = activeProvider.toLowerCase().includes('atlas');
   const finalRequest = useMemo(() => {
     if (isAtlasCloud) {
-      return JSON.stringify({
-        model: atlasConfig.model,
-        prompt: prompt || '',
-        images: [identityImageUrl ?? '', roleImageUrl ?? ''],
-        size: atlasConfig.size,
-        output_format: atlasConfig.output_format,
-        thinking: atlasConfig.thinking,
-        prompt_optimization_mode: atlasConfig.prompt_optimization_mode,
-      }, null, 2);
+      return JSON.stringify(buildAtlasRequestBody(
+        atlasConfig,
+        [identityImageUrl ?? '', roleImageUrl ?? ''],
+        prompt || '',
+      ), null, 2);
     }
     const input: Record<string, unknown> = {
       image_assets: [identityImageUrl ?? '', roleImageUrl ?? ''],

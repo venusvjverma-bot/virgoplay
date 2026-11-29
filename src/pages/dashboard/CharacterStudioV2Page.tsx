@@ -63,6 +63,7 @@ import {
   type AtlasCloudConfigValues,
   HF_DEFAULTS,
   ATLAS_DEFAULTS,
+  buildAtlasRequestBody,
 } from '../../components/GenerationConfigEditor';
 import OffModeExperience from '../../components/OffModeExperience';
 import CharacterVideoCarousel from '../../components/CharacterVideoCarousel';
@@ -1415,15 +1416,11 @@ function MyAiGenerationConfig({
       ? (character.identity_asset_id ?? '')
       : (override?.image_url ?? '');
     if (isAtlasCloud) {
-      return JSON.stringify({
-        model: atlasConfig.model,
-        prompt: prompt || '',
-        images: [imageRef || ''],
-        size: atlasConfig.size,
-        output_format: atlasConfig.output_format,
-        thinking: atlasConfig.thinking,
-        prompt_optimization_mode: atlasConfig.prompt_optimization_mode,
-      }, null, 2);
+      return JSON.stringify(buildAtlasRequestBody(
+        atlasConfig,
+        [imageRef || ''],
+        prompt || '',
+      ), null, 2);
     }
     if (isHuggingFace) {
       return JSON.stringify({

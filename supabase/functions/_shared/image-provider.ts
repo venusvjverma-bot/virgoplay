@@ -842,7 +842,16 @@ class AtlasCloudAdapter implements ImageProviderAdapter {
   readonly providerName = "Atlas Cloud";
   readonly providerMode  = "async" as const;
 
+  // Seedream v5.5 Edit uses "reference_images" instead of "images" and does
+  // not accept "thinking" or "prompt_optimization_mode" (verified against the
+  // official Atlas Cloud input schema for bytedance/seedream-v5.5/edit).
+  static readonly V55_EDIT_MODEL = "bytedance/seedream-v5.5/edit";
+
   constructor(private provider: ProviderConfig) {}
+
+  private isV55Edit(model: string | undefined): boolean {
+    return (model ?? "").toLowerCase() === AtlasCloudAdapter.V55_EDIT_MODEL;
+  }
 
   private get headers(): Record<string, string> {
     return { "Content-Type": "application/json", ...buildAuthHeaders(this.provider) };
@@ -914,16 +923,23 @@ class AtlasCloudAdapter implements ImageProviderAdapter {
 
   async imageEditor(params: ImageEditorParams): Promise<ProviderResult> {
     const images = [params.referenceImageUrl, ...(params.additionalReferenceImageUrls ?? [])];
+    const isV55 = this.isV55Edit(params.model);
 
     const body: Record<string, unknown> = {
       model: params.model ?? "bytedance/seedream-v5.0-pro/edit",
       prompt: params.prompt,
-      images,
     };
-    if (params.atlas_size) body.size = params.atlas_size;
-    if (params.atlas_output_format) body.output_format = params.atlas_output_format;
-    if (params.atlas_thinking) body.thinking = params.atlas_thinking;
-    if (params.atlas_prompt_optimization_mode) body.prompt_optimization_mode = params.atlas_prompt_optimization_mode;
+    if (isV55) {
+      body.reference_images = images;
+      if (params.atlas_size) body.size = params.atlas_size;
+      if (params.atlas_output_format) body.output_format = params.atlas_output_format;
+    } else {
+      body.images = images;
+      if (params.atlas_size) body.size = params.atlas_size;
+      if (params.atlas_output_format) body.output_format = params.atlas_output_format;
+      if (params.atlas_thinking) body.thinking = params.atlas_thinking;
+      if (params.atlas_prompt_optimization_mode) body.prompt_optimization_mode = params.atlas_prompt_optimization_mode;
+    }
 
     const genPath = this.provider.generation_endpoint || "/api/v1/model/generateImage";
     const genUrl = `${this.baseUrl}${genPath}`;
@@ -988,8 +1004,7 @@ class AtlasCloudAdapter implements ImageProviderAdapter {
     if (!genRes.ok) {
       const text = await genRes.text().catch(() => "");
       throw new Error(`Atlas Cloud T2I generateImage failed (${genRes.status}): ${text.slice(0, 400)}`);
-    }
-    const genData = await genRes.json() as {
+    }    const genData = await genRes.json() as {
       data?: { id?: string; status?: string; error?: string };
       error?: string;
     };

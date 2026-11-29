@@ -76,6 +76,7 @@ export const ATLAS_DEFAULTS: AtlasCloudConfigValues = {
 export const ATLAS_MODEL_OPTIONS = [
   'bytedance/seedream-v5.0-pro/edit',
   'bytedance/seedream-v5.0-pro/text-to-image',
+  'bytedance/seedream-v5.5/edit',
 ] as const;
 
 export const ATLAS_SIZE_OPTIONS = [
@@ -97,6 +98,32 @@ export const ATLAS_SIZE_OPTIONS = [
 export const ATLAS_OUTPUT_FORMAT_OPTIONS = ['jpeg', 'png'] as const;
 export const ATLAS_THINKING_OPTIONS = ['enabled', 'disabled'] as const;
 export const ATLAS_OPTIMIZATION_OPTIONS = ['standard', 'fast'] as const;
+
+/** Seedream v5.5 Edit uses "reference_images" and does not accept thinking / prompt_optimization_mode. */
+export const ATLAS_V55_EDIT_MODEL = 'bytedance/seedream-v5.5/edit';
+
+export function buildAtlasRequestBody(
+  atlas: AtlasCloudConfigValues,
+  images: string[],
+  prompt: string,
+): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    model: atlas.model,
+    prompt,
+  };
+  if (atlas.model === ATLAS_V55_EDIT_MODEL) {
+    body.reference_images = images;
+    body.size = atlas.size;
+    body.output_format = atlas.output_format;
+  } else {
+    body.images = images;
+    body.size = atlas.size;
+    body.output_format = atlas.output_format;
+    body.thinking = atlas.thinking;
+    body.prompt_optimization_mode = atlas.prompt_optimization_mode;
+  }
+  return body;
+}
 
 export type ProviderName = 'ZenCreator' | 'Hugging Face' | 'Atlas Cloud';
 

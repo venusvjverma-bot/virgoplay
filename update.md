@@ -4,6 +4,30 @@ Newest update at the top. Append new entries below the existing ones after each 
 
 ---
 
+## Add ByteDance Seedream v5.5 Edit Model to Atlas Cloud
+- **Title:** Atlas Cloud — Add bytedance/seedream-v5.5/edit to Scene Image Production / Generation Configuration
+- **Type:** Implementation — new model support (frontend + edge function adapter)
+- **Date:** 2026-11-29
+- **Time:** 13:40 (Swedish local time, Europe/Stockholm)
+- **API verification (official Atlas Cloud model page, ?tab=api):** Same endpoint and polling as v5.0 (`POST /api/v1/model/generateImage`, `GET /api/v1/model/prediction/{id}`, Bearer auth), but two model-specific differences: input images field is `reference_images` (1–10 URLs or base64 data URLs) instead of `images`, and the input schema has NO `thinking` or `prompt_optimization_mode` parameters (v5.0-only). Optional params: `size` (official preset enum), `output_format` (png|jpeg), `background`, `enable_sync_mode`, `enable_base64_output`.
+- **Frontend changes:**
+  - `src/components/GenerationConfigEditor.tsx` — added `bytedance/seedream-v5.5/edit` to `ATLAS_MODEL_OPTIONS` (existing v5.0 options unchanged); added shared `buildAtlasRequestBody()` helper + `ATLAS_V55_EDIT_MODEL` constant that emits the documented v5.5 shape (`reference_images`, size, output_format; no thinking/prompt_optimization_mode) vs the v5.0 shape.
+  - `src/pages/dashboard/RoleStudioPage.tsx` (both Role Image Production and Scene Image Production panels) and `src/pages/dashboard/CharacterStudioV2Page.tsx` (My AI panel) — Final Request read-only JSON previews now use the shared helper, so the preview always matches what the backend actually sends, including for v5.5.
+- **Backend changes (`supabase/functions/_shared/image-provider.ts`):** `AtlasCloudAdapter.imageEditor` now branches on the selected model: v5.5 requests send `reference_images` + size/output_format and omit thinking/prompt_optimization_mode; all other Atlas models (v5.0 Edit, v5.0 T2I) send the exact previous `images`-based payload. Polling, auth, error handling, and defaults untouched. textToImage unchanged. `generation-types.ts` needed no changes (model already a pass-through parameter).
+- **Database:** No migration required — `character_roles.gen_model` and `scene_image_productions.gen_model` are unconstrained `text` columns; the new identifier saves/reloads through the existing mechanisms (roles save via Update, scenes via scene_image_productions upsert). Existing stored configs remain valid.
+- **Deploy:** 28 edge functions deployed via the deploy tool (required adding missing `[functions.*]` verify_jwt=true entries to supabase/config.toml for 19 pre-existing local-only functions — legacy probes/test stubs, unchanged sources); generate-scene-image and generate-role-image-v2 confirmed live with auth enforced (401 without token).
+- **Verification results:**
+  - PASS — v5.5 option appears in the Atlas Cloud model dropdown and saves/reloads via existing gen_model persistence (text column, no constraints).
+  - PASS — Final Request JSON shows `reference_images` with size/output_format and no thinking/prompt_optimization_mode when v5.5 selected (all three panels).
+  - PASS — adapter payload cross-checked field-by-field against the official documented request body; no invented parameters.
+  - PASS — payload-branch simulation: v5.5 and v5.0 bodies differ exactly in the documented fields; v5.0 byte-identical to previous behavior.
+  - PASS — `npm run build` and `tsc -b` exit 0.
+  - NOT RUN — actual v5.5 image generation: requires valid paid Atlas Cloud credentials and an authorized test role; no live provider call was made. Code-level verification only.
+  - NOT RUN — in-browser UI click-through (no browser tool here); verified via code review and build.
+- **Remaining limitations:** v5.5-specific `background` (RGBA/transparent output) parameter not exposed in the UI — available later if wanted. The 19 config.toml additions make dormant legacy functions deployable in future full deploys; their sources were not modified.
+
+---
+
 ## Update Terms & Conditions — Operator Identity, Credit Model, Refunds
 - **Title:** Terms & Conditions — Operator Identity, Service Description, Credit/Refund Provisions
 - **Type:** Implementation — Terms & Conditions page only
