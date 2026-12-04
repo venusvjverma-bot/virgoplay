@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import ConsentGate, { hasConsent } from '../../components/ConsentGate';
 import CharacterReveal from '../../components/CharacterReveal';
 import LivePlatformActivity from '../../components/LivePlatformActivity';
+import HelpSupportModal from '../../components/HelpSupportModal';
 import { countryShortName } from '../../lib/countries';
 
 const KEYWORD_RE = new RegExp(
@@ -109,6 +110,7 @@ export default function ChatLibraryPage() {
   const [preloaderExiting, setPreloaderExiting] = useState(false);
   const [contentRevealed, setContentRevealed] = useState(false);
   const [enlargedImageUrl, setEnlargedImageUrl] = useState<string | null>(null);
+  const [showContact, setShowContact] = useState(false);
   const visitCountedRef = useRef(false);
 
   // Count one visit per page entry; the ref guard prevents the StrictMode
@@ -469,18 +471,46 @@ export default function ChatLibraryPage() {
           {/* Live Platform Activity — animated particle sphere + scroll-triggered counters */}
           <LivePlatformActivity />
 
-          {/* Website footer */}
-          <footer className="mt-8 pb-8 text-center">
-            <div className="text-xs text-slate-400 leading-relaxed">
-              VirgoPlay
-            </div>
-            <div className="text-[11px] text-slate-300 mt-3">
-              18+ Only&nbsp;&nbsp;&bull;&nbsp;&nbsp;AI Experience
-            </div>
-          </footer>
         </div>
-      </main>
+
+        {/* Website footer — shared links and contact behaviour from Client Signup */}
+        <footer className="border-t border-slate-200/60 bg-white/60">
+          <div className="max-w-2xl mx-auto px-5 py-6">
+            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+              <button
+                onClick={() => setShowContact(true)}
+                className="text-sm text-slate-400 hover:text-violet-600 transition-colors"
+              >
+                Contact Us
+              </button>
+              <a
+                href="/about-us"
+                className="text-sm text-slate-400 hover:text-violet-600 transition-colors"
+              >
+                About Us
+              </a>
+              <a
+                href="/terms-of-service"
+                className="text-sm text-slate-400 hover:text-violet-600 transition-colors"
+              >
+                Terms &amp; Conditions
+              </a>
+              <a
+                href="/privacy-policy"
+                className="text-sm text-slate-400 hover:text-violet-600 transition-colors"
+              >
+                Privacy Policy
+              </a>
+            </div>
+            <p className="text-center text-xs text-slate-300 mt-4">
+              &copy; {new Date().getFullYear()} VirgoPlay. All rights reserved.
+            </p>
+          </div>
+        </footer>
+      </div>
     </div>
+
+      {showContact && <HelpSupportModal onClose={() => setShowContact(false)} />}
 
       {enlargedImageUrl && (
         <div
