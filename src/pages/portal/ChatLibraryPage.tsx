@@ -472,8 +472,9 @@ export default function ChatLibraryPage() {
           <LivePlatformActivity />
 
         </div>
+      </main>
 
-        {/* Website footer — shared links and contact behaviour from Client Signup */}
+      {/* Website footer — shared links and contact behaviour from Client Signup */}
         <footer className="border-t border-slate-200/60 bg-white/60">
           <div className="max-w-2xl mx-auto px-5 py-6">
             <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
@@ -507,7 +508,6 @@ export default function ChatLibraryPage() {
             </p>
           </div>
         </footer>
-      </div>
     </div>
 
       {showContact && <HelpSupportModal onClose={() => setShowContact(false)} />}
