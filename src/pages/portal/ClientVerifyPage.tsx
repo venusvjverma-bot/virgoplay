@@ -65,7 +65,26 @@ export default function ClientVerifyPage() {
         <div className="w-full max-w-md relative z-10">
           {/* 3D ID Card — stationary, no entrance animation */}
           <div className="id-card-scene id-card-static">
-            <div className="id-card-thread" aria-hidden="true" />
+            <div className="id-card-thread" aria-hidden="true">
+              <svg className="id-card-thread-svg" viewBox="0 0 8 400" preserveAspectRatio="none" focusable="false" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="id-thread-core" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stopColor="#242424" />
+                    <stop offset="0.28" stopColor="#777" />
+                    <stop offset="0.5" stopColor="#d0d0d0" />
+                    <stop offset="0.72" stopColor="#555" />
+                    <stop offset="1" stopColor="#202020" />
+                  </linearGradient>
+                  <pattern id="id-thread-twist" width="4" height="8" patternUnits="userSpaceOnUse">
+                    <path d="M-2 2 Q0 0 2 2 T6 2 M-2 6 Q0 8 2 6 T6 6" fill="none" stroke="#171717" strokeWidth="0.65" opacity="0.72" />
+                    <path d="M-2 2 Q0 0 2 2 T6 2" fill="none" stroke="#f0f0f0" strokeWidth="0.35" opacity="0.65" />
+                  </pattern>
+                </defs>
+                <path d="M4 0 C3.4 48 4.7 86 3.8 126 S4.4 205 3.7 246 S4.5 330 4 400" stroke="url(#id-thread-core)" strokeWidth="3.2" fill="none" />
+                <path d="M4 0 C3.4 48 4.7 86 3.8 126 S4.4 205 3.7 246 S4.5 330 4 400" stroke="url(#id-thread-twist)" strokeWidth="2.6" fill="none" />
+                <path d="M3.3 0 C2.8 48 4.1 86 3.2 126 S3.8 205 3.1 246 S3.9 330 3.4 400" stroke="#fff" strokeWidth="0.35" opacity="0.42" fill="none" />
+              </svg>
+            </div>
             <div className="id-card-wrapper">
               <div className="id-card-3d p-6">
                 <div className="id-card-hole" />
