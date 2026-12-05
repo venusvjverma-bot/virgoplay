@@ -1,3 +1,4 @@
+import React from 'react';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Send, AlertCircle, Loader2, User, Bot, ImageIcon, Video, X, Lock, Heart, RotateCcw, Coins } from 'lucide-react';
