@@ -2,7 +2,7 @@
 
 ## Product intent & audience
 
-- **VirgoPlay** is a creator-focused web platform with a creator portal and child-creator profiles.
+- **VirgoPlay** is a creator-focused web platform with a creator portal, child-creator profiles, and a public test chat for roleplay with AI characters.
 - Includes a promotional/landing page (with footer) and authenticated portal areas.
 - Has legal pages: Terms & Conditions, Privacy Policy (currently contain no contact email).
 
@@ -14,21 +14,24 @@
 ## Visual design & UX direction
 
 - Vite + React frontend; build output in `dist/` (regenerates on build, not hand-edited).
+- **Public test chat**: assistant messages render via an extended Markdown renderer — bold/italic, H1–H3, nested lists (ordered/unordered), blockquotes, inline code, code blocks, horizontal rules, tables, links. Scoped bubble typography (line height, list indentation, overflow handling) added; `whitespace-pre-wrap` on bubbles conflicts with Markdown block spacing (narrowed). User bubbles remain plain text.
+- Preserve existing VirgoPlay design system, colours, themes, and chat bubble appearance; avoid full chat redesign.
 - **HelpSupportModal**: shared component reachable from creator dashboard/nav; shows support email as clickable mailto link + plain text below.
-- **ChildProfilePage**: contains two separate support-contact blocks, each with mailto link + plain-text address.
-- Password-reset flow sends links pointing to `https://virgoplay.net/reset-password`.
-- Placeholder/example emails (`you@example.com`) used in form fields; internal test accounts (`test.test@gmail.com`, `dev@dev.com`) exist but are not public contact details.
+- **ChildProfilePage**: two separate support-contact blocks, each with mailto link + plain-text address.
 
 ## Decisions, constraints & rationale
 
 - User requires full investigation and explicit approval before any file modifications.
-- Contact email replacement is pending: `support@virgoplay.net` → `contact@virgoimagination.com` (6 occurrences across 2 source files).
-- Two scope options proposed: **Minimal** (6 email occurrences only) vs **Extended** (also update 2 reset-link URLs and 2 `noreply@virgoplay.net` sender addresses in backend functions).
-- Sender address changes depend on email provider's verified domain — separate decision from public contact email.
+- Contact email replacement pending: `support@virgoplay.net` → `contact@virgoimagination.com` (6 occurrences across 2 source files). Scope options: **Minimal** (emails only) vs **Extended** (also 2 reset-link URLs + 2 `noreply@virgoplay.net` senders). Sender changes depend on email provider's verified domain.
+- **Multi-bubble chat implemented**: backend (`supabase/functions/public-test-chat/index.ts`) instructs the model (via system prompt "reply format" instruction) to emit 1–3 messages separated by a `[[NEW_MESSAGE]]`-style separator; backend splits (case-insensitive), trims, drops empties, caps at 3, falls back to single bubble on malformed output. Returns `replies[]` plus backward-compatible `reply` (joined). Whitespace cleanup narrowed to preserve newlines for Markdown. Venice integration, model config, scene logic, auth untouched.
+- Frontend (`PublicTestChatPage.tsx`) already had `data.replies[]` support; extended with non-string/empty filtering, hard 3-bubble cap, consecutive-duplicate collapsing. Scene description marker on first bubble, unlock invitation on last; single-reply fallback preserved.
+- Persistence is a flat `history` array in both localStorage and `client_chat_messages`, so multi-bubble messages save/restore/resend with no extra code.
+- Scene progression: `sceneReplyCount` increments once per user turn (not per bubble); two-replies-per-scene limit and roleplay-ending behaviour preserved.
+- Edge function deployed live; live API verification done (single + 2-bubble responses, compat field = joined array).
 
 ## Open questions & assumptions
 
 - Awaiting user approval on scope (Minimal vs Extended) for email/domain replacement.
-- Whether `noreply@virgoplay.net` backend sender addresses should migrate to `virgoimagination.com` domain.
-- Whether password-reset URLs should update to new domain.
+- Whether `noreply@virgoplay.net` sender addresses and password-reset URLs should migrate to `virgoimagination.com`.
 - Assumption: `dist/` occurrences need no manual action (auto-regenerated on next build).
+- Browser UI verification of the new bubble visuals/Markdown rendering was not possible (no browser tool); user should manually check `/test-chat`.
