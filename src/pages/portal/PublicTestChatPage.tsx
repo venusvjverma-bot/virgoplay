@@ -134,25 +134,65 @@ interface VideoInfo {
   sort_order: number;
 }
 
-function renderAssistantContent(text: string) {
-  const parts: React.ReactNode[] = [];
-  const regex = /(?<!\*)\*(?!\*)([^*\n]+)\*(?!\*)/g;
-  let lastIndex = 0;
+function renderInlineMarkdown(text: string, prefix: string): React.ReactNode[] {
+  const pattern = /(\*\*\*[^*]+?\*\*\*|\*\*[^*]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*)|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
+  const nodes: React.ReactNode[] = [];
+  let cursor = 0;
   let match: RegExpExecArray | null;
-  let key = 0;
-  while ((match = regex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      parts.push(text.slice(lastIndex, match.index));
+  let index = 0;
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > cursor) nodes.push(text.slice(cursor, match.index));
+    const value = match[0], key = prefix + '-' + index++;
+    if (value.startsWith('***')) nodes.push(<strong key={key}><em>{value.slice(3, -3)}</em></strong>);
+    else if (value.startsWith('**')) nodes.push(<strong key={key}>{value.slice(2, -2)}</strong>);
+    else if (value.startsWith('*')) nodes.push(<em key={key} className="text-surface-300">{value.slice(1, -1)}</em>);
+    else {
+      const link = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(value);
+      if (link) nodes.push(<a key={key} href={link[2]} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline underline-offset-2">{link[1]}</a>);
     }
-    parts.push(
-      <span key={`em-${key++}`} className="italic text-surface-500">{match[1]}</span>
-    );
-    lastIndex = match.index + match[0].length;
+    cursor = match.index + value.length;
   }
-  if (lastIndex < text.length) {
-    parts.push(text.slice(lastIndex));
+  if (cursor < text.length) nodes.push(text.slice(cursor));
+  return nodes;
+}
+
+function renderAssistantContent(markdown: string): React.ReactNode {
+  const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
+  const blocks: React.ReactNode[] = [];
+  let paragraph: string[] = [];
+  let index = 0;
+  const flush = () => {
+    if (!paragraph.length) return;
+    const id = index++;
+    blocks.push(<p key={'p-' + id} className="mb-2 last:mb-0">{paragraph.map((line, lineIndex) => <React.Fragment key={lineIndex}>{lineIndex > 0 && <br />}{renderInlineMarkdown(line, 'p-' + id + '-' + lineIndex)}</React.Fragment>)}</p>);
+    paragraph = [];
+  };
+  for (let i = 0; i < lines.length;) {
+    const line = lines[i], heading = /^(#{1,6})\s+(.+)$/.exec(line);
+    const unordered = /^\s*[-*+]\s+(.+)$/.exec(line), ordered = /^\s*\d+[.)]\s+(.+)$/.exec(line);
+    if (!line.trim()) { flush(); i++; continue; }
+    if (heading) {
+      flush(); const id = index++;
+      blocks.push(<h4 key={'h-' + id} className="mb-2 font-semibold text-surface-100">{renderInlineMarkdown(heading[2], 'h-' + id)}</h4>);
+      i++; continue;
+    }
+    if (unordered || ordered) {
+      flush(); const isOrdered = !!ordered, id = index++;
+      const items: React.ReactNode[] = [];
+      while (i < lines.length) {
+        const item = (isOrdered ? /^\s*\d+[.)]\s+(.+)$/ : /^\s*[-*+]\s+(.+)$/).exec(lines[i]);
+        if (!item) break;
+        items.push(<li key={items.length}>{renderInlineMarkdown(item[1], 'li-' + id + '-' + items.length)}</li>);
+        i++;
+      }
+      const cls = 'mb-2 list-inside space-y-1 pl-1';
+      blocks.push(isOrdered ? <ol key={'ol-' + id} className={cls + ' list-decimal'}>{items}</ol> : <ul key={'ul-' + id} className={cls + ' list-disc'}>{items}</ul>);
+      continue;
+    }
+    paragraph.push(line); i++;
   }
-  return parts;
+  flush();
+  return <div className="space-y-1 break-words">{blocks}</div>;
 }
 
 export default function PublicTestChatPage() {
@@ -569,7 +609,18 @@ export default function PublicTestChatPage() {
         sceneDescription: showDesc,
         invitationSceneIndex: isFinalReplyInScene ? currentSceneIndex : undefined,
       };
-      setHistory(prev => [...prev, assistantMsg]);
+      const replyParts: string[] = Array.isArray(data.replies)
+        ? data.replies.filter((part: unknown): part is string => typeof part === 'string' && part.trim().length > 0)
+        : [];
+      const messagesToAppend: ChatMessage[] = replyParts.length > 0
+        ? replyParts.map((content, index) => ({
+            role: 'assistant',
+            content,
+            sceneDescription: index === 0 ? showDesc : undefined,
+            invitationSceneIndex: index === replyParts.length - 1 && isFinalReplyInScene ? currentSceneIndex : undefined,
+          }))
+        : [assistantMsg];
+      setHistory(prev => [...prev, ...messagesToAppend]);
 
       setSceneReplyCount(prev => {
         const newCount = prev + 1;
