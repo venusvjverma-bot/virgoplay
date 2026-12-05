@@ -136,7 +136,7 @@ interface VideoInfo {
 }
 
 function renderInlineMarkdown(text: string, prefix: string): React.ReactNode[] {
-  const pattern = /(\*\*\*[^*]+?\*\*\*|\*\*[^*]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*)|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
+  const pattern = /(\*\*\*[^*]+?\*\*\*|\*\*[^*]+?\*\*|(?<!\*)\*[^*\n]+?\*(?!\*)|`[^`\n]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
   const nodes: React.ReactNode[] = [];
   let cursor = 0;
   let match: RegExpExecArray | null;
@@ -147,6 +147,7 @@ function renderInlineMarkdown(text: string, prefix: string): React.ReactNode[] {
     if (value.startsWith('***')) nodes.push(<strong key={key}><em>{value.slice(3, -3)}</em></strong>);
     else if (value.startsWith('**')) nodes.push(<strong key={key}>{value.slice(2, -2)}</strong>);
     else if (value.startsWith('*')) nodes.push(<em key={key} className="text-surface-300">{value.slice(1, -1)}</em>);
+    else if (value.startsWith('`')) nodes.push(<code key={key} className="px-1 py-0.5 rounded bg-surface-900/80 border border-surface-700 font-mono text-[0.85em] text-primary-300">{value.slice(1, -1)}</code>);
     else {
       const link = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(value);
       if (link) nodes.push(<a key={key} href={link[2]} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline underline-offset-2">{link[1]}</a>);
@@ -155,6 +156,12 @@ function renderInlineMarkdown(text: string, prefix: string): React.ReactNode[] {
   }
   if (cursor < text.length) nodes.push(text.slice(cursor));
   return nodes;
+}
+
+interface MarkdownListNode {
+  text: string;
+  ordered: boolean;
+  children: MarkdownListNode[];
 }
 
 function renderAssistantContent(markdown: string): React.ReactNode {
@@ -173,21 +180,112 @@ function renderAssistantContent(markdown: string): React.ReactNode {
     const unordered = /^\s*[-*+]\s+(.+)$/.exec(line), ordered = /^\s*\d+[.)]\s+(.+)$/.exec(line);
     if (!line.trim()) { flush(); i++; continue; }
     if (heading) {
-      flush(); const id = index++;
-      blocks.push(<h4 key={'h-' + id} className="mb-2 font-semibold text-surface-100">{renderInlineMarkdown(heading[2], 'h-' + id)}</h4>);
+      flush(); const id = index++, level = heading[1].length;
+      const cls = level === 1
+        ? 'mb-2 text-lg font-bold text-surface-100'
+        : level === 2
+          ? 'mb-2 text-base font-semibold text-surface-100'
+          : 'mb-2 text-sm font-semibold text-surface-100';
+      const key = 'h-' + id, inner = renderInlineMarkdown(heading[2], key);
+      blocks.push(level === 1 ? <h3 key={key} className={cls}>{inner}</h3> : level === 2 ? <h4 key={key} className={cls}>{inner}</h4> : <h5 key={key} className={cls}>{inner}</h5>);
       i++; continue;
     }
-    if (unordered || ordered) {
-      flush(); const isOrdered = !!ordered, id = index++;
-      const items: React.ReactNode[] = [];
-      while (i < lines.length) {
-        const item = (isOrdered ? /^\s*\d+[.)]\s+(.+)$/ : /^\s*[-*+]\s+(.+)$/).exec(lines[i]);
-        if (!item) break;
-        items.push(<li key={items.length}>{renderInlineMarkdown(item[1], 'li-' + id + '-' + items.length)}</li>);
+    if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
+      flush();
+      blocks.push(<hr key={'hr-' + index++} className="my-3 border-surface-600/60" />);
+      i++; continue;
+    }
+    if (/^\s*>/.test(line)) {
+      flush();
+      const quoteLines: string[] = [];
+      while (i < lines.length && /^\s*>/.test(lines[i])) {
+        quoteLines.push(lines[i].replace(/^\s*>\s?/, ''));
         i++;
       }
-      const cls = 'mb-2 list-inside space-y-1 pl-1';
-      blocks.push(isOrdered ? <ol key={'ol-' + id} className={cls + ' list-decimal'}>{items}</ol> : <ul key={'ul-' + id} className={cls + ' list-disc'}>{items}</ul>);
+      blocks.push(
+        <blockquote key={'q-' + index++} className="mb-2 border-l-2 border-primary-500/50 pl-3 py-0.5 italic text-surface-300">
+          {renderAssistantContent(quoteLines.join('\n'))}
+        </blockquote>
+      );
+      continue;
+    }
+    if (/^\s*```/.test(line)) {
+      flush();
+      const codeLines: string[] = [];
+      i++;
+      while (i < lines.length && !/^\s*```/.test(lines[i])) {
+        codeLines.push(lines[i]);
+        i++;
+      }
+      i++; // skip the closing fence
+      blocks.push(
+        <pre key={'code-' + index++} className="mb-2 rounded-lg bg-surface-900/80 border border-surface-700 px-3 py-2 overflow-x-auto max-w-full">
+          <code className="font-mono text-xs leading-relaxed text-surface-200">{codeLines.join('\n')}</code>
+        </pre>
+      );
+      continue;
+    }
+    if (/^\s*\|.*\|\s*$/.test(line) && i + 1 < lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
+      flush();
+      const parseRow = (l: string) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+      const header = parseRow(lines[i]);
+      i += 2;
+      const rows: string[][] = [];
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) {
+        rows.push(parseRow(lines[i]));
+        i++;
+      }
+      const tableId = index++;
+      blocks.push(
+        <div key={'t-' + tableId} className="mb-2 overflow-x-auto max-w-full">
+          <table className="w-full text-xs border-collapse">
+            <thead>
+              <tr>{header.map((cell, ci) => <th key={ci} className="border border-surface-700 px-2 py-1 text-left font-semibold text-surface-200">{renderInlineMarkdown(cell, 'th-' + tableId + '-' + ci)}</th>)}</tr>
+            </thead>
+            <tbody>
+              {rows.map((row, ri) => (
+                <tr key={ri}>{row.map((cell, ci) => <td key={ci} className="border border-surface-700/70 px-2 py-1 text-surface-300">{renderInlineMarkdown(cell, 'td-' + tableId + '-' + ri + '-' + ci)}</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+      continue;
+    }
+    if (unordered || ordered) {
+      flush(); const id = index++;
+      const items: { indent: number; ordered: boolean; text: string }[] = [];
+      while (i < lines.length) {
+        const item = /^(\s*)([-*+]|\d+[.)])\s+(.+)$/.exec(lines[i]);
+        if (!item) break;
+        items.push({
+          indent: Math.floor(item[1].replace(/\t/g, '  ').length / 2),
+          ordered: /^\d/.test(item[2]),
+          text: item[3],
+        });
+        i++;
+      }
+      const root: MarkdownListNode[] = [];
+      const stack: { indent: number; node: MarkdownListNode }[] = [];
+      for (const item of items) {
+        const node: MarkdownListNode = { text: item.text, ordered: item.ordered, children: [] };
+        while (stack.length && stack[stack.length - 1].indent >= item.indent) stack.pop();
+        if (stack.length === 0) root.push(node);
+        else stack[stack.length - 1].node.children.push(node);
+        stack.push({ indent: item.indent, node });
+      }
+      const renderListNodes = (nodes: MarkdownListNode[], depth: number, keyBase: string): React.ReactNode => {
+        const ordered = nodes[0].ordered;
+        const cls = (depth === 0 ? 'mb-2 space-y-1 pl-1 list-inside ' : 'mt-1 space-y-1 pl-4 list-inside ') + (ordered ? 'list-decimal' : 'list-disc');
+        const rendered = nodes.map((node, ni) => (
+          <li key={ni}>
+            {renderInlineMarkdown(node.text, keyBase + '-' + ni)}
+            {node.children.length > 0 && renderListNodes(node.children, depth + 1, keyBase + '-' + ni)}
+          </li>
+        ));
+        return ordered ? <ol className={cls}>{rendered}</ol> : <ul className={cls}>{rendered}</ul>;
+      };
+      blocks.push(renderListNodes(root, 0, 'li-' + id));
       continue;
     }
     paragraph.push(line); i++;
@@ -611,14 +709,19 @@ export default function PublicTestChatPage() {
         invitationSceneIndex: isFinalReplyInScene ? currentSceneIndex : undefined,
       };
       const replyParts: string[] = Array.isArray(data.replies)
-        ? data.replies.filter((part: unknown): part is string => typeof part === 'string' && part.trim().length > 0)
+        ? data.replies
+            .filter((part: unknown): part is string => typeof part === 'string' && part.trim().length > 0)
+            .slice(0, 3)
         : [];
-      const messagesToAppend: ChatMessage[] = replyParts.length > 0
-        ? replyParts.map((content, index) => ({
+      // Drop a bubble that is an exact repeat of the immediately preceding one
+      // (models occasionally echo the same line across separators).
+      const dedupedParts = replyParts.filter((content, idx) => idx === 0 || content !== replyParts[idx - 1]);
+      const messagesToAppend: ChatMessage[] = dedupedParts.length > 0
+        ? dedupedParts.map((content, index) => ({
             role: 'assistant',
             content,
             sceneDescription: index === 0 ? showDesc : undefined,
-            invitationSceneIndex: index === replyParts.length - 1 && isFinalReplyInScene ? currentSceneIndex : undefined,
+            invitationSceneIndex: index === dedupedParts.length - 1 && isFinalReplyInScene ? currentSceneIndex : undefined,
           }))
         : [assistantMsg];
       setHistory(prev => [...prev, ...messagesToAppend]);
@@ -1089,9 +1192,9 @@ export default function PublicTestChatPage() {
                 {msg.role === 'assistant' && <BotAvatar />}
                 <div className={`min-w-0 max-w-[78%] ${msg.role === 'user' ? 'w-fit' : 'flex-1'}`}>
                   {/* Scene description — hidden from client UI; still tracked internally for scene progression */}
-                  <div className={`px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
+                  <div className={`px-4 py-3 rounded-2xl text-sm leading-relaxed chat-markdown ${
                     msg.role === 'user'
-                      ? 'bubble-user bg-primary-600/15 border border-primary-500/30 text-surface-100 rounded-tr-sm'
+                      ? 'bubble-user bg-primary-600/15 border border-primary-500/30 text-surface-100 rounded-tr-sm whitespace-pre-wrap'
                       : 'bubble-role bg-surface-800/90 border border-surface-600/60 text-surface-200 rounded-tl-sm'
                   }`}>
                     {msg.role === 'assistant' ? renderAssistantContent(msg.content) : msg.content}

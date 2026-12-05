@@ -4,6 +4,24 @@ Newest update at the top. Append new entries below the existing ones after each 
 
 ---
 
+## Dynamic Multi-Bubble Assistant Replies + Rich Markdown in Test Chat
+- **Title:** Public Test Chat — AI-Controlled 1–3 Message Bubbles, Rich Markdown Renderer, Typography
+- **Type:** Implementation — backend edge function + frontend page + scoped CSS
+- **Date:** 2026-12-05
+- **How the AI controls bubble count:** system prompt gained section 6 "REPLY FORMAT": the model decides 1, 2, or 3 messages per turn based on flow/personality/rhythm; one message is the default; separation is signaled by placing `[[NEW_MESSAGE]]` on its own line; never more than three; no mid-sentence splits; no filler. No fixed counts, no mechanical splitting anywhere in the code.
+- **Backend changes (`supabase/functions/public-test-chat/index.ts`):** after the existing self-identification scrub, the reply is split on a case-insensitive `[[NEW_MESSAGE]]` separator, parts trimmed/empty-dropped/capped at 3, with fallback to the whole text as one bubble when nothing remains. Response now returns `replies: string[]` (validated 1–3) alongside the existing `reply` field (set to the parts joined with blank lines for backward compatibility). The whitespace-cleanup regex was narrowed to collapse only mid-line space runs so Markdown structure/newlines survive. System prompt, Venice integration, model config, reasoning mapping, scene-context injection, auth, deactivation guard, and DB access untouched.
+- **Frontend changes (`src/pages/portal/PublicTestChatPage.tsx`):** the existing `data.replies[]` path was extended — parts filtered (non-empty strings only), hard-capped at 3, consecutive exact-duplicate bubbles collapsed (anti-echo). Each part becomes its own assistant ChatMessage with `sceneDescription` on the first bubble and `invitationSceneIndex` on the last; falls back to the single `data.reply` message when no valid array. Persistence (localStorage + `client_chat_messages` jsonb) stores the flat history array, so all bubbles save/restore automatically with order intact; subsequent requests send the complete history including all bubbles.
+- **Scene progression preserved:** `sceneReplyCount` is incremented exactly once per `handleSend` (one user message = one conversational turn) regardless of bubble count; scene transitions, the 2-replies-per-scene limit, final-scene ending message, and media invitations behave exactly as before.
+- **Markdown renderer extended (same file):** inline code, fenced code blocks, blockquotes (recursive inner rendering), H1–H3 headings (rendered as h3/h4/h5 with hierarchy), horizontal separators, pipe tables (header + alignment row detected, body rows parsed), and nested lists (2-space indent levels, mixed ordered/unordered, recursive rendering). Existing bold/italic/triple emphasis, links, and paragraph handling preserved. Renderer only applies to assistant bubbles.
+- **Typography (`src/index.css`):** new scoped `.chat-markdown` block — paragraph/heading/list line-heights, nested-list indent spacing, pre/table overflow handling, blockquote margins. Assistant bubble div no longer uses `whitespace-pre-wrap` (the Markdown renderer controls block spacing now); user bubbles keep it unchanged. No design-system colours, bubble shapes, or page layout changed.
+- **Verification results:**
+  - PASS — `npx tsc -b` and `npm run build` exit 0.
+  - PASS — parsing simulations: single reply; 2- and 3-bubble splits; 4→3 cap; empty/whitespace parts dropped; lowercase separator variant; all-separator input falls back to one bubble; consecutive-duplicate collapse; whitespace cleanup preserves newlines; nested-list indent parse; heading levels; table/hr/code-fence detection; JSON round-trip of multi-bubble history with ordering and first/last bubble markers intact.
+  - PASS — edge function deployed (deploy tool confirmed 1 function); live POST with a real published role returned HTTP 200: default single-bubble response with both `reply` and `replies` populated; prompted two-bubble response returned exactly 2 ordered bubbles and `reply === replies.join("\n\n")` (backward compat).
+  - NOT RUN — in-browser UI verification (no browser tool): bubble visuals, Markdown rendering on-device, and history restore in the UI need a quick manual pass at /test-chat. Logic verified via code review, build, and live API tests.
+
+---
+
 ## Fix Generate/Regenerate Button Activation After Atlas Cloud Config Save
 - **Title:** Role/Scene Image Production — Generate/Regenerate Button Stuck Disabled After Saving an Atlas Cloud Model Change
 - **Type:** Implementation — dirty-check fix (button activation state only)

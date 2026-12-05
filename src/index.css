@@ -181,6 +181,19 @@
       0 0 20px rgba(100, 116, 139, 0.05),
       inset 0 0 10px rgba(148, 163, 184, 0.03);
   }
+  /* Assistant bubble Markdown typography (Test Chat) — scoped to chat-markdown
+     so user bubbles and all other pages are unaffected. */
+  .chat-markdown > div > *:last-child { margin-bottom: 0 !important; }
+  .chat-markdown p { margin: 0; line-height: 1.6; }
+  .chat-markdown h3, .chat-markdown h4, .chat-markdown h5 { line-height: 1.3; }
+  .chat-markdown ul, .chat-markdown ol { margin: 0; }
+  .chat-markdown li { line-height: 1.55; margin: 0; }
+  .chat-markdown li > ul, .chat-markdown li > ol { margin-top: 0.25rem; }
+  .chat-markdown pre { white-space: pre; word-break: normal; overflow-wrap: normal; }
+  .chat-markdown table { display: block; overflow-x: auto; }
+  .chat-markdown blockquote { margin: 0; }
+  .chat-markdown hr { border-style: solid; }
+  .chat-markdown a { overflow-wrap: anywhere; }
   .empty-box {
     box-shadow:
       0 0 10px rgba(0, 229, 255, 0.10),
