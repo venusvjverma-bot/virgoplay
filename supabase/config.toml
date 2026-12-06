@@ -103,5 +103,8 @@ verify_jwt = true
 [functions.probe-promptchan-chat]
 verify_jwt = true
 
+[functions.probe-bubble-format]
+verify_jwt = false
+
 [functions.test-promptchan-text-to-image]
 verify_jwt = true
