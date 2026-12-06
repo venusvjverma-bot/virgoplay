@@ -14,27 +14,28 @@
 ## Visual design & UX direction
 
 - Vite + React frontend; build output in `dist/` (regenerates on build, not hand-edited).
-- **Public test chat**: assistant messages render via an extended Markdown renderer (bold/italic, headings, nested lists, blockquotes, code, tables, links). `whitespace-pre-wrap` on bubbles conflicts with Markdown block spacing (narrowed). User bubbles remain plain text.
+- **Public test chat**: assistant messages render via an extended Markdown renderer; user bubbles remain plain text. `whitespace-pre-wrap` on assistant bubbles was narrowed to avoid Markdown block-spacing conflicts.
 - Preserve existing VirgoPlay design system, colours, themes, and chat bubble appearance; avoid full chat redesign.
-- **Sequential bubble delivery** (implemented): multi-bubble responses reveal one at a time in original order; existing Typing animation shows before each bubble; input stays locked for the whole sequence; auto-scroll per bubble; clean abort on unmount/new send/failure.
-- **HelpSupportModal**: shared component reachable from creator dashboard/nav; support email as clickable mailto link + plain text below.
-- **ChildProfilePage**: two separate support-contact blocks, each with mailto link + plain-text address.
+- **Sequential bubble delivery** (implemented): multi-bubble responses reveal one at a time in order; typing animation before each bubble; input locked for whole sequence; auto-scroll per bubble; clean abort on unmount/new send/failure.
+- **HelpSupportModal** and ChildProfilePage support blocks use clickable mailto links + plain-text address.
 
 ## Decisions, constraints & rationale
 
 - User requires full investigation and explicit approval before any file modifications. Session log convention: `update.md` appended per change; don't consume the previous entry's heading.
-- Contact email replacement pending: `support@virgoplay.net` → `contact@virgoimagination.com` (6 occurrences across 2 source files). Scope options: **Minimal** (emails only) vs **Extended** (also 2 reset-link URLs + 2 `noreply@virgoplay.net` senders).
-- **Multi-bubble chat backend**: edge function `supabase/functions/public-test-chat/index.ts` splits LLM output on `[[NEW_MESSAGE]]` (case-insensitive), trims, drops empties, caps at 3, falls back to single bubble; returns `replies[]` plus backward-compatible `reply`.
-- Frontend filters non-string/empty replies, hard 3-bubble cap, consecutive-duplicate collapsing; scene description marker on first bubble, unlock invitation on last; scene progression increments once per user turn, not per bubble.
+- Contact email replacement pending: `support@virgoplay.net` → `contact@virgoimagination.com` (6 occurrences, 2 files). Scope options: **Minimal** (emails only) vs **Extended** (also 2 reset-link URLs + 2 `noreply@virgoplay.net` senders).
+- **Multi-bubble backend**: edge function `supabase/functions/public-test-chat/index.ts` splits LLM output on `[[NEW_MESSAGE]]` (case-insensitive), trims, drops empties, caps at 3, falls back to single bubble; returns `replies[]` + backward-compatible `reply`. Frontend caps at 3, collapses consecutive duplicates; scene marker on first bubble, unlock invitation on last; scene progression once per user turn.
 - Persistence: flat `history` array in localStorage and `client_chat_messages` — multi-bubble save/restore needs no extra code.
-- **Prompt assembly** (index.ts ~lines 433–479): `fullSystemPrompt = identityPrefix + role.system_prompt + "\n\n" + behaviourHierarchy`.
-- **Root cause (multi-bubble bug, diagnosed 2025)**: appended `behaviourHierarchy` Section 6 "REPLY FORMAT" (lines 469–473) overrides role System Prompt mandates — it says "YOU decide" bubble count and "one message is the default". In-chat user requests win because they're last in the message array with no conflicting rule. The "exactly 2 bubbles" instruction exists only in the "Milfy Aunt" role's stored prompt (verified in DB); nothing strips or merges messages downstream — parsing and frontend rendering are correct.
-- **Recommended smallest fix (awaiting approval)**: one wording change in `behaviourHierarchy` Section 6 (lines 470–471) to defer to role-level fixed-bubble-count instructions, then redeploy. No DB/frontend/parsing changes needed.
+- **Prompt assembly** (index.ts ~433–479): `fullSystemPrompt = identityPrefix + role.system_prompt + "\n\n" + behaviourHierarchy`.
+- **Section 6 fix applied & deployed (approved)**: REPLY FORMAT now defers to the character's System Prompt as authoritative for bubble count (fixed count = mandatory; only roles without one fall back to model-decided 1–3, default 1). Assembled prompt verified conflict-free.
+- **Wording fix alone is insufficient** (diagnosed via live tests + temporary probe `probe-bubble-format`): for the 2-bubble role the model never emits `[[NEW_MESSAGE]]` — a model-compliance issue. Dragging factors: role's own style rules ("2–3 short sentences… One action line. One spoken line."), recency (system prompt sits behind scene/history/user turn), and the model (qwen-3-7-plus, reasoning disabled) under-weighting mid-prompt mandates.
+- Placement experiments: end-of-system-prompt reminder 0/3; separate last system message 0/3; **suffix appended server-side to the last user turn 1/3** — only lever that worked. Strengthened suffix (explicitly resolves the "one action line, one spoken line" conflict) written in probe but **not yet deployable** (deploy tool budget-capped).
+- Fallback option if model stays unreliable: backend splitting — if role mandates N but model returns 1, function splits on lines (action/spoken already separate lines).
 
 ## Open questions & assumptions
 
-- Awaiting user approval on scope (Minimal vs Extended) for email/domain replacement.
-- Whether `noreply@virgoplay.net` senders and password-reset URLs should migrate to `virgoimagination.com`.
-- Awaiting user approval to apply the Section 6 behaviourHierarchy fix; should it apply to all roles or only "Milfy Aunt"? Note only 1 of 10 roles currently carries the 2-bubble instruction.
-- Assumption: `dist/` occurrences need no manual action (auto-regenerated on next build).
+- Awaiting user go-ahead to deploy `probe-bubble-format` (deployed but latest strengthened variant undeployed) and test the strengthened user-turn suffix over several runs; then port the mechanism to `public-test-chat` and redeploy if compliance is high.
+- Backend-split fallback vs continued prompt-engineering if compliance stays flaky.
+- Email scope decision (Minimal vs Extended) still pending; whether `noreply@` senders and reset URLs migrate domains.
+- Probe deletion after testing (`probe-bubble-format` is harmless: read-only, no data writes).
+- Assumption: `dist/` occurrences need no manual action (regenerated on build).
 - Browser verification pending (no browser tool): user should manually verify `/test-chat` sequential delivery, history persistence, and scene progression after any fix.
