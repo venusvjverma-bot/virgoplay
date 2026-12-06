@@ -718,3 +718,21 @@ Newest update at the top. Append new entries below the existing ones after each 
   - PASS — npm run build (tsc -b + vite build) exits 0.
   - PASS — code review: overflow clipping applied at the correct wrapper; touch handlers unaffected; sm: breakpoints preserve desktop layout exactly.
   - Not verified in-browser: mobile portrait/landscape swipe behaviour reviewed in code only (no browser or screenshot tool in this environment).
+
+## Public Test Chat — Dynamic Section 6 Bubble-Count Injection (Backend Prompt Only)
+- **Type:** Implementation — edge function prompt assembly (public-test-chat)
+- **Date:** 2026-12-06
+- **Files changed:**
+  - supabase/functions/public-test-chat/index.ts (prompt-assembly block only)
+- **Context:** Earlier session work (all deployed): Section 6 wording fix deferring to the character's System Prompt for bubble count, plus multi-bubble [[NEW_MESSAGE]] protocol and sequential frontend delivery. Live experiments proved prompt wording alone never made the model emit the separator for the 2-bubble role. A blank-line mechanical split was proposed, then explicitly rejected by the user: the requirement is natural human-texting behaviour (two consecutive bubbles forming one continuous thought; each bubble may mix narration and dialogue; never separate narration from dialogue; no arbitrary splits).
+- **Change:** Section 6 of the behaviour hierarchy is now built dynamically from a count detected in the role's stored system_prompt via regex (`exactly N bubbles` / `exactly N separate messages`, case-insensitive):
+  - Count 2 or 3 detected → Section 6 becomes "REPLY FORMAT — MANDATORY MESSAGE COUNT": exactly N messages every reply, [[NEW_MESSAGE]] separator required, messages framed as consecutive natural parts of one continuous thought (human texting), each message may mix narration and dialogue, never separate narration from dialogue, split only at natural breaks.
+  - No count detected → existing default Section 6 unchanged (model decides 1–3, one is the default).
+- **Strictly out of scope (per user):** no retry/second LLM call, no blank-line or mechanical splitting, no frontend/parsing/persistence/DB changes, no other prompt sections touched.
+- **Verification:**
+  - Regex unit checks: 2-bubble role text → 2; 3-mandate variants → 3; no-fixed-count role → null. Injected Section 6 rendered correctly for both 2 and 3 (pluralization fixed after first render).
+  - Deployed via MCP deploy tool (public-test-chat). Live tests:
+    - Milfy Aunt (exactly-2 mandate, id 762f0cd6-…): 8 runs — 7× exactly 2 bubbles, 1× single bubble. Big improvement over the previous 0-compliance baseline; NOT yet guaranteed compliance.
+    - Magical Teacher (no fixed count, id 00526831-…): 3 runs — 3× single bubble (default behaviour preserved, untouched).
+  - No role currently configured for exactly 3 bubbles, so the 3-mandate path is verified by prompt render only, not live-tested.
+- **Honest limitation:** the injected mandate is the strongest prompt-only form, but the backend cannot force a bubble count without a retry call or mechanical split — both excluded per user instruction. Occasional single-bubble replies on the 2-bubble role are expected; user was informed.

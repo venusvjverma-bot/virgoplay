@@ -433,6 +433,29 @@ Deno.serve(async (req: Request) => {
     const identityPrefix = `You are ${effectiveCharacterName}.\n`;
     const rolePrompt = role.system_prompt?.trim() ?? "";
 
+    // Fixed bubble count mandated by the character's own System Prompt, if any
+    // (e.g. "exactly 2 separate message bubbles"). The character instructions are
+    // authoritative for the count; Section 6 below is then written dynamically.
+    const bubbleCountMatch = /exactly\s+(\d)\s+(?:separate\s+)?(?:message\s+)?bubbles?|exactly\s+(\d)\s+separate\s+messages?/i.exec(rolePrompt);
+    const fixedBubbleCount = bubbleCountMatch ? parseInt(bubbleCountMatch[1] || bubbleCountMatch[2], 10) : null;
+
+    const replyFormatSection = fixedBubbleCount === 2 || fixedBubbleCount === 3
+      ? [
+          `6. REPLY FORMAT — MANDATORY MESSAGE COUNT`,
+          `   - Your character instructions above REQUIRE every reply to consist of EXACTLY ${fixedBubbleCount} separate chat messages. This is mandatory for every reply, without exception. Never ${fixedBubbleCount - 1} message${fixedBubbleCount - 1 === 1 ? "" : "s"}, never ${fixedBubbleCount + 1}.`,
+          `   - The ${fixedBubbleCount} messages are consecutive natural parts of ONE continuous response — like a person texting who sends half of a thought, then the rest. Continue the same thought across them; do not restart or repeat.`,
+          `   - Each message may contain narration (in asterisks), spoken dialogue (in quotation marks), or both together, in any combination. NEVER separate narration from dialogue — they belong together wherever the natural break falls.`,
+          `   - Split where the thought naturally breaks, never mid-sentence. Each message must stand on its own.`,
+          `   - To separate the messages, place exactly [[NEW_MESSAGE]] on its own line between them. Without the separator your reply is delivered as a single message, which violates this rule.`,
+        ]
+      : [
+          `6. REPLY FORMAT — HOW MANY MESSAGES YOU SEND`,
+          `   - Each reply may consist of ONE, TWO, or THREE separate chat messages. YOU decide how many, based on the conversation flow, your personality, and the natural rhythm of the moment.`,
+          `   - Use several messages only when it genuinely improves the flow — for example an action beat followed by a spoken line, a short tease followed by the fuller reply, or a reaction followed by a question. One message is the default and is always acceptable.`,
+          `   - NEVER send more than three messages. Never split mid-sentence or mid-thought; each message must be complete on its own. Never add filler messages just to increase the count.`,
+          `   - To separate messages, place exactly [[NEW_MESSAGE]] on its own line between them. If you do not use the separator, your reply is sent as a single message.`,
+        ];
+
     const behaviourHierarchy = [
       `You are always ${effectiveCharacterName}. Never break character.`,
       ``,
@@ -466,12 +489,7 @@ Deno.serve(async (req: Request) => {
       `   - Never reveal or mention the name of the AI model, language model, or platform you are running on (e.g. "Venice", "Venice Uncensored", or any version number).`,
       `   - If asked what model you are, what AI you are, or who made you, respond as ${effectiveCharacterName} would in character.`,
       ``,
-      `6. REPLY FORMAT — HOW MANY MESSAGES YOU SEND`,
-      `   - If your character instructions above (the character's System Prompt / Response Style) specify a fixed number of messages per reply, that count is MANDATORY and you must ALWAYS follow it exactly: if they say exactly 2 messages, send exactly 2; if they say exactly 3, send exactly 3. That specification overrides everything in this section.`,
-      `   - Only if your character instructions do NOT specify a fixed count: each reply may consist of ONE, TWO, or THREE separate chat messages. YOU decide how many, based on the conversation flow, your personality, and the natural rhythm of the moment.`,
-      `   - Use several messages only when it genuinely improves the flow — for example an action beat followed by a spoken line, a short tease followed by the fuller reply, or a reaction followed by a question. One message is the default and is always acceptable.`,
-      `   - NEVER send more than three messages. Never split mid-sentence or mid-thought; each message must be complete on its own. Never add filler messages just to increase the count.`,
-      `   - To separate messages, place exactly [[NEW_MESSAGE]] on its own line between them. If you do not use the separator, your reply is sent as a single message.`,
+      ...replyFormatSection,
     ].join("\n");
 
     const fullSystemPrompt = rolePrompt

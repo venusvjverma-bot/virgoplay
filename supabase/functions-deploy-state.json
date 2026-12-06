@@ -89,6 +89,10 @@
       "hasChanged": false,
       "hash": "dfa3c8aeee9f4d0b0d006533216bfd20e296974aa2960cbfb188afa4ebae6b6dfe2baf6fb638c740c21e226e90677a950607e7c77218ab8dd7cef4478f3b9f34"
     },
+    "probe-bubble-format": {
+      "hasChanged": false,
+      "hash": "86636ce3a1ec279ec306fc6d0db4dd55b9e8ca9fdf24985ab97fb26eae494f24fe2baf6fb638c740c21e226e90677a950607e7c77218ab8dd7cef4478f3b9f34"
+    },
     "probe-promptchan-api": {
       "hasChanged": false,
       "hash": "dffaae88db71420470672e4d87aa44e4c62b01fd8b06af523aa585eabf1eb221fe2baf6fb638c740c21e226e90677a950607e7c77218ab8dd7cef4478f3b9f34"
@@ -107,7 +111,7 @@
     },
     "public-test-chat": {
       "hasChanged": false,
-      "hash": "3647f79753a1478071904f0212ee265c47bf5b72e2494ed29926b0d8641ace42fe2baf6fb638c740c21e226e90677a950607e7c77218ab8dd7cef4478f3b9f34"
+      "hash": "4d2bc0ca42748742db286f8fa5f7648050297b3e668d36d8ea33f0a721fbaa25fe2baf6fb638c740c21e226e90677a950607e7c77218ab8dd7cef4478f3b9f34"
     },
     "reset-child-account": {
       "hasChanged": false,
@@ -148,10 +152,6 @@
     "test-provider-connection": {
       "hasChanged": false,
       "hash": "a9425a7c27892e086f82a26b79936080ab7ed5940117e5c3e6b5f4d420bba9adfe2baf6fb638c740c21e226e90677a950607e7c77218ab8dd7cef4478f3b9f34"
-    },
-    "probe-bubble-format": {
-      "hasChanged": false,
-      "hash": "663d5ca791cee6b86c9fe958d2ec787e9b3c1aed0053627a091cdbdc9c38f285fe2baf6fb638c740c21e226e90677a950607e7c77218ab8dd7cef4478f3b9f34"
     }
   }
 }
