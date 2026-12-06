@@ -1397,8 +1397,16 @@ function EditRoleModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={onClose}>
-      <div className="card w-full max-w-lg space-y-4 p-5" onClick={e => e.stopPropagation()}>
+    <div
+      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center overflow-y-auto overscroll-contain bg-black/60 backdrop-blur-sm p-3 sm:p-4"
+      style={{ WebkitOverflowScrolling: 'touch', paddingTop: 'max(0.75rem, env(safe-area-inset-top))', paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+      onClick={onClose}
+    >
+      <div
+        className="card w-full max-w-lg max-h-full sm:max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain space-y-4 p-4 sm:p-5"
+        style={{ WebkitOverflowScrolling: 'touch' }}
+        onClick={e => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between pb-2 border-b border-surface-800">
           <div className="flex items-center gap-2">
             <Pencil className="w-4 h-4 text-primary-400" />
