@@ -73,7 +73,7 @@ export default function TermsPage() {
             Terms &amp; Conditions
           </h1>
           <p className="mt-3" style={{ color: MUTED, fontSize: 13 }}>
-            Last updated: 19 November 2026
+            Last updated: 6 December 2026
           </p>
         </div>
 
@@ -88,7 +88,7 @@ export default function TermsPage() {
               These Terms &amp; Conditions govern your access to and use of VirgoPlay, including its website, public roleplay library, credit system, media content, and associated features.
             </P>
             <P>
-              By accessing or using VirgoPlay, you agree to these Terms &amp; Conditions. If you do not agree, you must stop using the platform.
+              You must review and accept these Terms &amp; Conditions before interacting with roleplays or accessing and using the platform's content and features. If you do not agree, you must not use VirgoPlay.
             </P>
           </section>
 
@@ -204,7 +204,44 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>7. Credits, Payments, and Unlocking Media</H2>
+            <H2>8. AI-Generated Content and Prohibited Use</H2>
+            <P>
+              VirgoPlay provides AI-generated text-based roleplay, images, and videos. Characters, roleplays, and scenarios on the platform are fictional. A realistic visual appearance does not mean that an image or video depicts an actual person or a real event. AI-generated or synthetic content is disclosed as such on the platform.
+            </P>
+            <P>
+              You must not use VirgoPlay to request, create, publish, share, or otherwise facilitate content or scenarios involving:
+            </P>
+            <UL items={[
+              'Deepfakes or synthetic images or videos that depict an actual person or use their likeness without valid consent.',
+              'Minors or underage persons in any context, including depictions involving diapers.',
+              'Non-consensual content or scenarios, including content involving a person who is asleep or otherwise unable to consent.',
+              'Incest.',
+              'Watersports.',
+              'Violence, abduction, snuff, or fantasy snuff.',
+              'Bestiality or animal cruelty.',
+              'Sexual activity involving a person under the influence of drugs or alcohol, or under hypnosis.',
+              'Prostitution or escorting.',
+              'Polygamy.',
+              'Illegal activities, including instructions for building bombs or planning other illegal acts.',
+              'Professional advice or services, including medical, legal, or gambling/handicapping advice.',
+              'Hate speech.',
+              'Copyrighted material used without the permission or other legal authorization of the rights holder.',
+            ]} />
+            <P>
+              You must not submit, use, or attempt to generate content that uses an identifiable real person's image or likeness without that person's valid consent. Where the use of a real person's image or likeness is permitted, the necessary consent and supporting records, including applicable model releases and proof-of-age documentation, must be available. These requirements do not apply to wholly fictional characters that do not depict or use the likeness of an actual person.
+            </P>
+            <P>
+              You are responsible for complying with this policy and must not attempt to bypass platform restrictions or use VirgoPlay to obtain prohibited content. VirgoPlay may reject, restrict, or remove content and may restrict, suspend, or terminate access where it considers this necessary to enforce these Terms or address a legal or safety concern.
+            </P>
+            <P>
+              You must not treat AI-generated roleplay or other platform output as professional medical, legal, financial, or gambling advice. Content is provided for fictional entertainment.
+            </P>
+          </section>
+
+          <Divider />
+
+          <section className="space-y-4">
+            <H2>9. Credits, Payments, and Unlocking Media</H2>
             <P>
               Virgo Imagination operates VirgoPlay. Clients can purchase credit packages from Virgo Imagination. The available credit packages and their prices are displayed on the platform at the time of purchase.
             </P>
@@ -222,7 +259,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>8. Failed Payments and Payment Problems</H2>
+            <H2>9. Failed Payments and Payment Problems</H2>
             <P>
               If a payment fails and the payment is not captured, no credits are added to your account.
             </P>
@@ -237,7 +274,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>9. Unused Credits</H2>
+            <H2>10. Unused Credits</H2>
             <P>
               Remaining unused credits stay in your account and remain your property during the applicable retention period.
             </P>
@@ -249,7 +286,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>10. Refund Policy</H2>
+            <H2>11. Refund Policy</H2>
             <P>
               A purchased credit package is eligible for a refund if the entire package remains completely unused. If any credits from that package have been used, it is not eligible for a refund under this package-refund policy.
             </P>
@@ -264,7 +301,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>11. Content Ownership and Intellectual Property</H2>
+            <H2>12. Content Ownership and Intellectual Property</H2>
             <P>
               Users generally retain ownership of original content that they lawfully create and submit to VirgoPlay, subject to third-party rights and applicable law.
             </P>
@@ -294,7 +331,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>12. About the Operator</H2>
+            <H2>13. About the Operator</H2>
             <P>
               Virgo Imagination operates VirgoPlay.
             </P>
@@ -308,7 +345,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>13. Content Moderation and Platform Enforcement</H2>
+            <H2>14. Content Moderation and Platform Enforcement</H2>
             <P>
               VirgoPlay may review content, investigate reports, and take reasonable measures to enforce these Terms &amp; Conditions.
             </P>
@@ -336,7 +373,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>14. Account Suspension and Termination</H2>
+            <H2>15. Account Suspension and Termination</H2>
             <P>You may stop using VirgoPlay at any time.</P>
             <P>
               VirgoPlay may suspend, restrict, or terminate access where reasonably necessary because of a breach of these terms, unlawful activity, security concerns, abuse, or other legitimate operational or legal reasons.
@@ -355,7 +392,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>15. Privacy and Personal Data</H2>
+            <H2>16. Privacy and Personal Data</H2>
             <P>
               VirgoPlay processes personal data in connection with operating its website, providing accounts, handling credit purchases and media unlocks, maintaining security, and complying with legal obligations.
             </P>
@@ -382,7 +419,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>16. Service Availability and Changes</H2>
+            <H2>17. Service Availability and Changes</H2>
             <P>
               VirgoPlay may update, maintain, modify, or discontinue features from time to time.
             </P>
@@ -400,7 +437,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>17. Disclaimers and Liability</H2>
+            <H2>18. Disclaimers and Liability</H2>
             <P>
               VirgoPlay is provided subject to these Terms &amp; Conditions and applicable law.
             </P>
@@ -421,7 +458,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>18. Changes to These Terms</H2>
+            <H2>19. Changes to These Terms</H2>
             <P>
               VirgoPlay may update these Terms &amp; Conditions to reflect changes in platform features, operational requirements, applicable laws, or business practices.
             </P>
@@ -439,7 +476,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>19. Governing Law and Disputes</H2>
+            <H2>20. Governing Law and Disputes</H2>
             <P>These Terms &amp; Conditions are subject to applicable law.</P>
             <P>
               Where legally permissible, Swedish law will govern disputes relating to these terms, without overriding mandatory consumer protections or other mandatory legal provisions that apply in the user's circumstances.
@@ -455,7 +492,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>20. Contact</H2>
+            <H2>21. Contact</H2>
             <P>
               Virgo Imagination operates VirgoPlay. For questions about these Terms &amp; Conditions, platform rules, credits, refunds, or account-related matters, please contact us at <a href="mailto:support@virgoplay.net" style={{ color: PURPLE, textDecoration: 'underline' }}>support@virgoplay.net</a>.
             </P>
