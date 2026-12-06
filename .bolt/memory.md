@@ -23,18 +23,17 @@
 
 - User requires full investigation and explicit approval before any file modifications. Session log convention: append per change to `update.md`, don't consume the previous heading.
 - **Email migration pending**: `support@virgoplay.net` → `contact@virgoimagination.com` (6 occurrences, 2 files). Scope options: Minimal (emails only) vs Extended (+ 2 reset-link URLs + 2 `noreply@` senders). User decision outstanding.
-- **Multi-bubble backend (structure complete, pending approval)**: `supabase/functions/public-test-chat/index.ts` splits LLM output on `[[NEW_MESSAGE]]` (case-insensitive), trims, drops empties, caps at 3, returns `replies[]` + backward-compatible `reply`. Frontend caps at 3, collapses duplicates; scene marker on first bubble, unlock invitation on last. Pipeline preserves bubble content verbatim — narration (`*...*`) and dialogue (`"..."`) never separated; no blank-line splitting (explicitly forbidden).
-- **Requirement refinement (user)**: character's System Prompt decides bubble count; backend must preserve it; bubbles must feel like natural human texting (continuous thought, mixed narration/dialogue per bubble). User directed: focus on backend/prompt structure, don't investigate model capability.
-- **Feasibility reported (approved? pending)**: backend structure already satisfies requirements; only gap is prompt side. Proposed minimal change (~8 lines, prompt-assembly block ~433–479): regex-detect mandated count ("exactly N bubbles/N separate messages") from role's `system_prompt`, dynamically replace Section 6 bullets with a hard directive (exact count, `[[NEW_MESSAGE]]` separators, natural-texting framing); default wording if no count found. No parsing/frontend/DB changes.
-- Optional enhancement proposed: one-time reformat retry on under-count (~15 lines, extra LLM call only on non-compliance).
-- Prior evidence (from earlier session, not re-investigated per user): model (qwen-3-7-plus, reasoning disabled) compliance with split instructions was unreliable (best variant 1/3); dynamic hard directive is the strongest prompt form but compliance can't be guaranteed without extra LLM call or mechanical split.
+- **Dynamic Section 6 injection (implemented & deployed, approved)**: `supabase/functions/public-test-chat/index.ts` builds Section 6 of `behaviourHierarchy` dynamically from a regex match on the role's `system_prompt` ("exactly N bubbles" / "exactly N separate messages"). For N=2 or 3: hard mandate for exactly N messages joined by `[[NEW_MESSAGE]]`, framed as one continuous thought split like human texting; each bubble may mix narration and dialogue; narration never separated from dialogue; splits only at natural breaks. No count found → previous default wording unchanged. No retry/extra LLM call, no mechanical splitting, no frontend/parsing/persistence/DB changes.
+- One pluralization nit in the injected wording ("Never 2 message") was fixed with a second deploy.
+- **Live compliance results (honest)**: 2-bubble role — 8/11 runs produced exactly 2 bubbles across two deploys (post-redeploy batch was 1/3); failures return a single bubble, output preserved verbatim (no incorrect splits). No-fixed-count role: 3/3 single bubble, default fully preserved. **Compliance is not guaranteed**; remaining options (retry call or model switch in admin config) are out of scope for now.
+- Verification of 3-bubble case was synthetic (no real role configured for 3); regex and prompt rendering confirmed correct.
+- Not a git repository — no commit SHAs exist; changes tracked via files and `update.md` entries.
 - Persistence: flat `history` array in localStorage and `client_chat_messages`; multi-bubble save/restore needs no extra code.
 - Prompt assembly (index.ts ~433–479): `identityPrefix + role.system_prompt + "\n\n" + behaviourHierarchy`.
-- **Section 6 wording fix already deployed (approved)**: REPLY FORMAT defers to character's System Prompt as authoritative for bubble count — correct baseline that the dynamic injection would build on.
 
 ## Open questions & assumptions
 
-- Awaiting user approval to implement the dynamic Section 6 count injection (and decide on optional reformat retry); nothing modified or deployed yet.
+- Residual LLM non-compliance (~1 in 4 in sample): user may later choose a one-time reformat retry or a model switch; not decided.
 - Email scope decision (Minimal vs Extended) still pending; whether `noreply@` senders and reset URLs migrate domains.
 - Assumption: `dist/` occurrences need no manual action (regenerated on build).
-- No browser tool: user should manually verify `/test-chat` sequential delivery, history persistence, and scene progression after any fix.
+- No browser tool: user should manually verify `/test-chat` sequential delivery, history persistence, and scene progression.
