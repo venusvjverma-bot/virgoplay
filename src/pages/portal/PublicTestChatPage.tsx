@@ -314,6 +314,7 @@ export default function PublicTestChatPage() {
   const [history, setHistory] = useState<ChatMessage[]>([]);
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
+  const [typing, setTyping] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
   const [lightboxVideo, setLightboxVideo] = useState<string | null>(null);
@@ -344,6 +345,9 @@ export default function PublicTestChatPage() {
   const [chatEnded, setChatEnded] = useState(false);
   const [restoringHistory, setRestoringHistory] = useState(true);
   const dbHistorySavedRef = useRef(false);
+  const mountedRef = useRef(true);
+  useEffect(() => () => { mountedRef.current = false; }, []);
+  const bubbleSeqRef = useRef(0);
   // Set when a failed DB fetch forced a local-cache fallback; the next persist
   // pass must not upload that possibly-stale local history to the database.
   const restoreUsedLocalFallbackRef = useRef(false);
@@ -354,7 +358,7 @@ export default function PublicTestChatPage() {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [history, sending]);
+  }, [history, sending, typing]);
 
   // Persist chat position + opened media to localStorage so refresh restores the exact state.
   // Also persist the full text history to the database for authenticated clients so the
@@ -683,6 +687,7 @@ export default function PublicTestChatPage() {
     setHistory(newHistory);
     setMessage('');
     setSending(true);
+    setTyping(true);
     setChatError(null);
     try {
       const body: Record<string, unknown> = { messages: newHistory };
@@ -724,7 +729,28 @@ export default function PublicTestChatPage() {
             invitationSceneIndex: index === dedupedParts.length - 1 && isFinalReplyInScene ? currentSceneIndex : undefined,
           }))
         : [assistantMsg];
-      setHistory(prev => [...prev, ...messagesToAppend]);
+      // Reveal bubbles one at a time, with the same Typing indicator before
+      // each subsequent bubble. `sending` stays true for the whole sequence so
+      // no further message can be sent mid-delivery.
+      const bubbleSeq = ++bubbleSeqRef.current;
+      const isStale = () => !mountedRef.current || bubbleSeqRef.current !== bubbleSeq;
+      const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+      for (let i = 0; i < messagesToAppend.length; i++) {
+        if (isStale()) return;
+        if (i > 0) {
+          await wait(500);
+          if (isStale()) return;
+          setTyping(true);
+          await wait(900);
+          if (isStale()) return;
+          setTyping(false);
+        } else {
+          setTyping(false);
+        }
+        const bubble = messagesToAppend[i];
+        setHistory(prev => [...prev, bubble]);
+      }
+      if (isStale()) return;
 
       setSceneReplyCount(prev => {
         const newCount = prev + 1;
@@ -747,6 +773,7 @@ export default function PublicTestChatPage() {
       setChatError((e as Error).message);
     } finally {
       setSending(false);
+      setTyping(false);
     }
   }
 
@@ -1245,7 +1272,7 @@ export default function PublicTestChatPage() {
                 )}
               </div>
             ))}
-            {sending && (
+            {sending && typing && (
               <div className="flex gap-3 justify-start items-start">
                 <BotAvatar />
                 <div className="bubble-role px-4 py-3 rounded-2xl rounded-tl-sm bg-surface-800/90 border border-surface-600/60 flex items-center gap-2">

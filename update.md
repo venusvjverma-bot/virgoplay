@@ -4,6 +4,20 @@ Newest update at the top. Append new entries below the existing ones after each 
 
 ---
 
+## Sequential Assistant Bubble Delivery in Test Chat
+- **Title:** Public Test Chat — Typing Animation Before Each Assistant Bubble
+- **Type:** Implementation — frontend page only
+- **Date:** 2026-12-06
+- **Change (only `src/pages/portal/PublicTestChatPage.tsx`):** assistant bubbles from a multi-bubble reply are now revealed one at a time instead of all at once. The existing Typing indicator (unchanged markup/styling) shows before the first bubble, then reappears for ~0.9s before each subsequent bubble (with a short ~0.5s pause in between). `sending` stays true for the whole sequence, so the input and send button remain disabled and scene progression, persistence, and the single-bubble path behave exactly as before — history/state save/restore and DB persistence are driven by the same `history` state as before, with no duplicate saves.
+- **Safety:** a sequence counter + unmount ref abort the pending reveal loop if the component unmounts or a newer send starts; the finally block always clears both sending and typing flags.
+- **Backend/system prompt/`[[NEW_MESSAGE]]` separator untouched**; no DB changes.
+- **Verification results:**
+  - PASS — `npm run build` (tsc -b + vite build) exit 0.
+  - PASS — code review of the reveal loop for single-, two-, and three-bubble paths: typing shown before each bubble, ordering preserved, cap 3 and dedup unchanged, scene progression runs once after the last bubble.
+  - NOT RUN — in-browser visual verification (no browser tool): needs a quick manual check at /test-chat with a multi-bubble reply.
+
+---
+
 ## Dynamic Multi-Bubble Assistant Replies + Rich Markdown in Test Chat
 - **Title:** Public Test Chat — AI-Controlled 1–3 Message Bubbles, Rich Markdown Renderer, Typography
 - **Type:** Implementation — backend edge function + frontend page + scoped CSS
