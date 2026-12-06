@@ -204,7 +204,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>8. AI-Generated Content and Prohibited Use</H2>
+            <H2>7. AI-Generated Content and Prohibited Use</H2>
             <P>
               VirgoPlay provides AI-generated text-based roleplay, images, and videos. Characters, roleplays, and scenarios on the platform are fictional. A realistic visual appearance does not mean that an image or video depicts an actual person or a real event. AI-generated or synthetic content is disclosed as such on the platform.
             </P>
@@ -241,7 +241,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>9. Credits, Payments, and Unlocking Media</H2>
+            <H2>8. Credits, Payments, and Unlocking Media</H2>
             <P>
               Virgo Imagination operates VirgoPlay. Clients can purchase credit packages from Virgo Imagination. The available credit packages and their prices are displayed on the platform at the time of purchase.
             </P>
@@ -259,7 +259,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>10. Failed Payments and Payment Problems</H2>
+            <H2>9. Failed Payments and Payment Problems</H2>
             <P>
               If a payment fails and the payment is not captured, no credits are added to your account.
             </P>
@@ -274,7 +274,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>11. Unused Credits</H2>
+            <H2>10. Unused Credits</H2>
             <P>
               Remaining unused credits stay in your account and remain your property during the applicable retention period.
             </P>
@@ -286,7 +286,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>12. Refund Policy</H2>
+            <H2>11. Refund Policy</H2>
             <P>
               A purchased credit package is eligible for a refund if the entire package remains completely unused. If any credits from that package have been used, it is not eligible for a refund under this package-refund policy.
             </P>
@@ -301,7 +301,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>13. Content Ownership and Intellectual Property</H2>
+            <H2>12. Content Ownership and Intellectual Property</H2>
             <P>
               Users generally retain ownership of original content that they lawfully create and submit to VirgoPlay, subject to third-party rights and applicable law.
             </P>
@@ -331,7 +331,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>14. About the Operator</H2>
+            <H2>13. About the Operator</H2>
             <P>
               Virgo Imagination operates VirgoPlay.
             </P>
@@ -345,7 +345,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>15. Content Moderation and Platform Enforcement</H2>
+            <H2>14. Content Moderation and Platform Enforcement</H2>
             <P>
               VirgoPlay may review content, investigate reports, and take reasonable measures to enforce these Terms &amp; Conditions.
             </P>
@@ -373,7 +373,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>16. Account Suspension and Termination</H2>
+            <H2>15. Account Suspension and Termination</H2>
             <P>You may stop using VirgoPlay at any time.</P>
             <P>
               VirgoPlay may suspend, restrict, or terminate access where reasonably necessary because of a breach of these terms, unlawful activity, security concerns, abuse, or other legitimate operational or legal reasons.
@@ -392,7 +392,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>17. Privacy and Personal Data</H2>
+            <H2>16. Privacy and Personal Data</H2>
             <P>
               VirgoPlay processes personal data in connection with operating its website, providing accounts, handling credit purchases and media unlocks, maintaining security, and complying with legal obligations.
             </P>
@@ -419,7 +419,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>18. Service Availability and Changes</H2>
+            <H2>17. Service Availability and Changes</H2>
             <P>
               VirgoPlay may update, maintain, modify, or discontinue features from time to time.
             </P>
@@ -437,7 +437,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>19. Disclaimers and Liability</H2>
+            <H2>18. Disclaimers and Liability</H2>
             <P>
               VirgoPlay is provided subject to these Terms &amp; Conditions and applicable law.
             </P>
@@ -458,7 +458,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>20. Changes to These Terms</H2>
+            <H2>19. Changes to These Terms</H2>
             <P>
               VirgoPlay may update these Terms &amp; Conditions to reflect changes in platform features, operational requirements, applicable laws, or business practices.
             </P>
@@ -476,7 +476,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>21. Governing Law and Disputes</H2>
+            <H2>20. Governing Law and Disputes</H2>
             <P>These Terms &amp; Conditions are subject to applicable law.</P>
             <P>
               Where legally permissible, Swedish law will govern disputes relating to these terms, without overriding mandatory consumer protections or other mandatory legal provisions that apply in the user's circumstances.
@@ -492,7 +492,7 @@ export default function TermsPage() {
           <Divider />
 
           <section className="space-y-4">
-            <H2>22. Contact</H2>
+            <H2>21. Contact</H2>
             <P>
               Virgo Imagination operates VirgoPlay. For questions about these Terms &amp; Conditions, platform rules, credits, refunds, or account-related matters, please contact us at <a href="mailto:support@virgoplay.net" style={{ color: PURPLE, textDecoration: 'underline' }}>support@virgoplay.net</a>.
             </P>
