@@ -30,13 +30,14 @@
 - Not a git repository — no commit SHAs exist; changes tracked via files and `update.md` entries.
 - Persistence: flat `history` array in localStorage and `client_chat_messages`; multi-bubble save/restore needs no extra code.
 - Prompt assembly (index.ts ~433–479): `identityPrefix + role.system_prompt + "\n\n" + behaviourHierarchy`.
-- **Session-minting lockdown (applied to live DB, approved)**: new migration `20261219120000_revoke_anon_create_client_session.sql` revoked EXECUTE on `public.create_client_session(uuid)` from PUBLIC/anon/authenticated and granted it to `service_role` only. Both login edge functions (`client-verify`, `client-google-auth`) call this RPC via service-role admin client; frontend never calls it directly. Verified: anon=false, authenticated=false, service_role=true. Closes unauthenticated client impersonation vector.
-- Rollback plan on file (grant back to anon/authenticated) exists but was intentionally not run; user may report login breakage.
-- Future hardening (separate later step, not done): restrict `verify_client_session` and `revoke_client_sessions`; untouched so were clients policies, chat tables, other functions/policies, and existing `client_sessions` rows/tokens.
+- **Session-minting lockdown (applied to live DB, approved)**: migration `20261219120000_revoke_anon_create_client_session.sql` revoked EXECUTE on `public.create_client_session(uuid)` from PUBLIC/anon/authenticated, granted to `service_role` only; both login edge functions call it via service-role admin client. Closes unauthenticated client impersonation vector.
+- **Helper lockdown (applied to live DB, approved)**: migration `20261219193000_revoke_anon_verify_revoke_client_session.sql` locked `verify_client_session(uuid, text)` and `revoke_client_sessions(uuid)` to service_role (revoked from PUBLIC/anon/authenticated). Closes force-logout and unauthenticated session-verification vectors. All seven privilege checks passed; public wrapper `verify_session_for_client` remains anon/authenticated for the frontend.
+- Rollback plan on file (grant back to PUBLIC) exists but intentionally not run; user may report breakage in session check or logout flows.
+- Future hardening (separate later step, not done): clients table policies, chat tables, other functions/policies, existing `client_sessions` rows/tokens untouched so far.
 
 ## Open questions & assumptions
 
 - Residual LLM non-compliance (~1 in 4 in sample): user may later choose a one-time reformat retry or a model switch; not decided.
 - Email scope decision (Minimal vs Extended) still pending; whether `noreply@` senders and reset URLs migrate domains.
 - Assumption: `dist/` occurrences need no manual action (regenerated on build).
-- No browser tool: user should manually verify `/test-chat` sequential delivery, history persistence, scene progression, and post-migration login flows for both client login edge functions.
+- No browser tool: user should manually verify `/test-chat` sequential delivery, history persistence, scene progression, and post-migration login/logout/session-check flows for both client login edge functions (helper revocations could affect them).
