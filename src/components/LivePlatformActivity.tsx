@@ -743,9 +743,8 @@ export default function LivePlatformActivity() {
     let cancelled = false;
     (async () => {
       try {
-        const [clientsCount, clientsCountErr, creatorsRes, rolesRes] = await Promise.all([
+        const [{ data: clientsCount, error: clientsCountErr }, creatorsRes, rolesRes] = await Promise.all([
           supabase.rpc('get_active_client_count'),
-          null,
           supabase.from('creators').select('id, is_content_master, role', { count: 'exact' }).eq('verification_status', 'approved'),
           supabase.from('chat_library_listings').select('role_id', { count: 'exact', head: true }),
         ]);
