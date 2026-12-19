@@ -23,16 +23,14 @@ export function ClientAuthProvider({ children }: { children: React.ReactNode }) 
 
   async function loadClient(clientId: string) {
     setLoading(true);
+    const token = localStorage.getItem(SESSION_KEY);
     const { data, error } = await supabase
-      .from('clients')
-      .select('id, email, email_verified, is_active, created_at, full_name, phone, country, credit_balance')
-      .eq('id', clientId)
-      .maybeSingle();
+      .rpc('get_client_profile', { p_client_id: clientId, p_session_token: token });
 
-    if (data && data.email_verified && data.is_active) {
-      setClient(data as Client);
-    } else if (error) {
-      // Transient query failure — preserve the stored ID so the session
+    if (data && data.success && data.client && data.client.email_verified && data.client.is_active) {
+      setClient(data.client as Client);
+    } else if (error || (data && data.success === false && /session/i.test(String(data.error)))) {
+      // Transient RPC/network failure — preserve the stored ID so the session
       // can recover on the next successful load/refresh.
     } else {
       setClient(null);

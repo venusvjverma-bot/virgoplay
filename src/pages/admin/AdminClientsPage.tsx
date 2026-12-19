@@ -36,14 +36,15 @@ export default function AdminClientsPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('clients')
-      .select('id, email, email_verified, is_active, credit_balance, created_at, full_name, phone, country')
-      .order('created_at', { ascending: false });
+    const { data, error } = await supabase.rpc('admin_list_clients');
     if (error) {
       console.error('Failed to load clients:', error.message);
+      setClients([]);
+    } else if (data && data.success && Array.isArray(data.clients)) {
+      setClients(data.clients as ClientRow[]);
     } else {
-      setClients((data as ClientRow[]) ?? []);
+      console.error('Failed to load clients:', (data && data.error) || 'unknown error');
+      setClients([]);
     }
     setLoading(false);
   }, []);
@@ -166,12 +167,8 @@ export default function AdminClientsPage() {
           onClose={() => setSelected(null)}
           onUpdated={async () => {
             await load();
-            const { data } = await supabase
-              .from('clients')
-              .select('id, email, email_verified, is_active, credit_balance, created_at, full_name, phone, country')
-              .eq('id', selected.id)
-              .maybeSingle();
-            if (data) setSelected(data as ClientRow);
+            const current = clients.find(c => c.id === selected.id) ?? null;
+            setSelected(current);
           }}
         />
       )}
