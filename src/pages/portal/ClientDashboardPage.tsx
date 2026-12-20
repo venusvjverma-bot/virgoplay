@@ -60,27 +60,32 @@ export default function ClientDashboardPage() {
     if (!client) return;
     (async () => {
       setTxLoading(true);
-      const { data } = await supabase
-        .from('client_spending_history')
-        .select('id, client_id, credits, transaction_type, description, created_at')
-        .eq('client_id', client.id)
-        .order('created_at', { ascending: false })
-        .limit(20);
-      setTransactions((data ?? []) as ClientSpendingRecord[]);
+      const { data, error } = await supabase
+        .rpc('client_get_spending_history', {
+          p_client_id: client.id,
+          p_session_token: sessionToken,
+          p_limit: 20,
+        });
+      if (error) {
+        console.error('Failed to load transactions:', error.message);
+        setTransactions([]);
+      } else {
+        setTransactions((data ?? []) as ClientSpendingRecord[]);
+      }
       setTxLoading(false);
     })();
-  }, [client]);
+  }, [client, sessionToken]);
 
   useEffect(() => {
     if (!client) return;
     (async () => {
       setChatsLoading(true);
-      const { data: sessions } = await supabase
-        .from('client_chat_sessions')
-        .select('role_id, creator_id, last_active_at')
-        .eq('client_id', client.id)
-        .order('last_active_at', { ascending: false });
-      const rows = (sessions ?? []) as { role_id: string; creator_id: string; last_active_at: string }[];
+      const { data: sessions, error: sessionsError } = await supabase
+        .rpc('client_get_chat_sessions', {
+          p_client_id: client.id,
+          p_session_token: sessionToken,
+        });
+      const rows = (sessionsError ? [] : (sessions ?? [])) as { role_id: string; creator_id: string; last_active_at: string }[];
       if (rows.length === 0) {
         setChatSessions([]);
         setChatsLoading(false);
@@ -202,7 +207,7 @@ export default function ClientDashboardPage() {
 
       setChatsLoading(false);
     })();
-  }, [client]);
+  }, [client, sessionToken]);
 
   if (loading) {
     return (

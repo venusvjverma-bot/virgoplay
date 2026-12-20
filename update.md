@@ -736,3 +736,20 @@ Newest update at the top. Append new entries below the existing ones after each 
     - Magical Teacher (no fixed count, id 00526831-…): 3 runs — 3× single bubble (default behaviour preserved, untouched).
   - No role currently configured for exactly 3 bubbles, so the 3-mandate path is verified by prompt render only, not live-tested.
 - **Honest limitation:** the injected mandate is the strongest prompt-only form, but the backend cannot force a bubble count without a retry call or mechanical split — both excluded per user instruction. Occasional single-bubble replies on the 2-bubble role are expected; user was informed.
+
+## 2026-12-20 — Step 1: session-verified client data RPCs (approved task)
+
+- **Scope:** Add session-verified RPC paths for all logged-in-client operations on the 5 client data tables. Old direct table access stays open until step 2 (after live tests). No policies dropped, no grants revoked.
+- **Migration:** `20261220110950_create_client_session_verified_data_rpcs.sql` (applied to live DB).
+- **RPCs created** (all SECURITY DEFINER, SET search_path = public, verify via `verify_client_session`, EXECUTE revoked from PUBLIC, granted to anon+authenticated):
+  - Reads: `client_get_spending_history(uuid,text,int)`, `client_get_chat_sessions(uuid,text)`, `client_get_chat_progress(uuid,text,uuid,uuid)→jsonb`, `client_get_chat_messages(uuid,text,uuid,uuid)→jsonb`, `client_get_media_unlocks(uuid,text,text[])`.
+  - Writes: `client_save_chat_session(uuid,text,uuid,uuid)`, `client_save_chat_messages(uuid,text,uuid,uuid,jsonb,boolean)`, `client_save_chat_progress(uuid,text,uuid,uuid,int,int)`, `client_clear_chat_messages(...)`, `client_clear_chat_progress(...)`.
+- **Frontend switched:** `PublicTestChatPage.tsx` (history save/clear, progress save/clear, history restore reads, media-unlocks checkpoint read, session upsert — all now pass stored session token), `ClientDashboardPage.tsx` (spending history read, chat sessions read).
+- **Direct usages remaining in src/:** only `AdminClientsPage.tsx` spending-history read — admin-side, runs under super-admin gate, intentionally untouched.
+- **Out of scope (per user):** edge functions (client-verify / client-google-auth insert welcome-bonus spending rows via service-role admin client — not a browser-facing surface), `process_credit_transaction`, credit logic, session helpers.
+- **Verification:**
+  - All 10 RPCs with fake client_id + fake token → `Unauthorized` exception (HTTP 400), no data.
+  - Positive path (real session minted, then revoked): sessions=2, spending=5, progress/messages jsonb returned, unlocks filter works (0 for nonexistent URL).
+  - Privilege checks: anon/authenticated/service_role can EXECUTE; PUBLIC revoked.
+  - `tsc -b --force` exit 0; `npm run build` ✓ built.
+- **Pending step 2 (after user live-tests):** close direct table policies on the 5 tables, keeping edge functions + admin path working.

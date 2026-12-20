@@ -54,33 +54,38 @@ function saveChatState(key: string, state: SavedChatState): void {
 
 function saveChatHistoryToDb(
   clientId: string,
+  sessionToken: string | null,
   roleId: string,
   creatorId: string,
   state: SavedChatState
 ): void {
+  if (!sessionToken) return;
   supabase
-    .from('client_chat_messages')
-    .upsert(
-      {
-        client_id: clientId,
-        role_id: roleId,
-        creator_id: creatorId,
-        messages: state.history,
-        chat_ended: state.chatEnded ?? false,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'client_id,role_id,creator_id' }
-    )
+    .rpc('client_save_chat_messages', {
+      p_client_id: clientId,
+      p_session_token: sessionToken,
+      p_role_id: roleId,
+      p_creator_id: creatorId,
+      p_messages: state.history,
+      p_chat_ended: state.chatEnded ?? false,
+    })
     .then(() => {});
 }
 
-function clearChatHistoryInDb(clientId: string, roleId: string, creatorId: string): void {
+function clearChatHistoryInDb(
+  clientId: string,
+  sessionToken: string | null,
+  roleId: string,
+  creatorId: string
+): void {
+  if (!sessionToken) return;
   supabase
-    .from('client_chat_messages')
-    .delete()
-    .eq('client_id', clientId)
-    .eq('role_id', roleId)
-    .eq('creator_id', creatorId)
+    .rpc('client_clear_chat_messages', {
+      p_client_id: clientId,
+      p_session_token: sessionToken,
+      p_role_id: roleId,
+      p_creator_id: creatorId,
+    })
     .then(() => {});
 }
 
@@ -382,7 +387,7 @@ export default function PublicTestChatPage() {
         restoreUsedLocalFallbackRef.current = false;
         return;
       }
-      saveChatHistoryToDb(client.id, roleIdParam, creatorIdParam, {
+      saveChatHistoryToDb(client.id, sessionToken, roleIdParam, creatorIdParam, {
         history,
         currentSceneIndex,
         sceneReplyCount,
@@ -390,26 +395,22 @@ export default function PublicTestChatPage() {
       });
       dbHistorySavedRef.current = true;
     }
-  }, [history, currentSceneIndex, sceneReplyCount, roleIdParam, creatorIdParam, client?.id, chatEnded]);
+  }, [history, currentSceneIndex, sceneReplyCount, roleIdParam, creatorIdParam, client?.id, sessionToken, chatEnded]);
 
   // Persist scene progress to database for cross-device continuity
   useEffect(() => {
-    if (!client?.id || !roleIdParam || !creatorIdParam || history.length === 0) return;
+    if (!client?.id || !sessionToken || !roleIdParam || !creatorIdParam || history.length === 0) return;
     supabase
-      .from('client_chat_progress')
-      .upsert(
-        {
-          client_id: client.id,
-          role_id: roleIdParam,
-          creator_id: creatorIdParam,
-          scene_index: currentSceneIndex,
-          scene_reply_count: sceneReplyCount,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'client_id,role_id,creator_id' }
-      )
+      .rpc('client_save_chat_progress', {
+        p_client_id: client.id,
+        p_session_token: sessionToken,
+        p_role_id: roleIdParam,
+        p_creator_id: creatorIdParam,
+        p_scene_index: currentSceneIndex,
+        p_scene_reply_count: sceneReplyCount,
+      })
       .then(() => {});
-  }, [client?.id, roleIdParam, creatorIdParam, currentSceneIndex, sceneReplyCount, history.length]);
+  }, [client?.id, sessionToken, roleIdParam, creatorIdParam, currentSceneIndex, sceneReplyCount, history.length]);
 
   // Keyboard-aware visualViewport handling: while the input is focused, the
   // measured visualViewport values are applied so the chat shrinks and the
@@ -514,23 +515,25 @@ export default function PublicTestChatPage() {
       if (client?.id) {
         setRestoringHistory(true);
         try {
-          const [{ data: dbProgress, error: progressError }, { data: dbMessages, error: messagesError }] = await Promise.all([
+          const [{ data: dbProgressRow, error: progressError }, { data: dbMessagesRow, error: messagesError }] = await Promise.all([
             supabase
-              .from('client_chat_progress')
-              .select('scene_index, scene_reply_count')
-              .eq('client_id', client.id)
-              .eq('role_id', roleIdParam)
-              .eq('creator_id', creatorIdParam)
-              .maybeSingle(),
+              .rpc('client_get_chat_progress', {
+                p_client_id: client.id,
+                p_session_token: sessionToken,
+                p_role_id: roleIdParam,
+                p_creator_id: creatorIdParam,
+              }),
             supabase
-              .from('client_chat_messages')
-              .select('messages, chat_ended')
-              .eq('client_id', client.id)
-              .eq('role_id', roleIdParam)
-              .eq('creator_id', creatorIdParam)
-              .maybeSingle(),
+              .rpc('client_get_chat_messages', {
+                p_client_id: client.id,
+                p_session_token: sessionToken,
+                p_role_id: roleIdParam,
+                p_creator_id: creatorIdParam,
+              }),
           ]);
           if (cancelled) return;
+          const dbProgress = (dbProgressRow && typeof dbProgressRow === 'object' ? dbProgressRow : null) as { scene_index?: number; scene_reply_count?: number } | null;
+          const dbMessages = (dbMessagesRow && typeof dbMessagesRow === 'object' ? dbMessagesRow : null) as { messages?: unknown; chat_ended?: boolean } | null;
           if (progressError || messagesError) {
             restoreUsedLocalFallbackRef.current = true;
             const saved = loadChatState(key);
@@ -564,15 +567,17 @@ export default function PublicTestChatPage() {
           if (saved) {
             applyLocal(saved);
             if (saved.history.length > 0 && !dbHistorySavedRef.current) {
-              const { data: existing, error: existingError } = await supabase
-                .from('client_chat_messages')
-                .select('id')
-                .eq('client_id', client.id)
-                .eq('role_id', roleIdParam)
-                .eq('creator_id', creatorIdParam)
+              const { data: existingRow, error: existingError } = await supabase
+                .rpc('client_get_chat_messages', {
+                  p_client_id: client.id,
+                  p_session_token: sessionToken,
+                  p_role_id: roleIdParam,
+                  p_creator_id: creatorIdParam,
+                })
                 .maybeSingle();
+              const existing = existingRow && typeof existingRow === 'object' ? existingRow : null;
               if (!existing && !existingError && !cancelled) {
-                saveChatHistoryToDb(client.id, roleIdParam, creatorIdParam, {
+                saveChatHistoryToDb(client.id, sessionToken, roleIdParam, creatorIdParam, {
                   history: saved.history,
                   currentSceneIndex: saved.currentSceneIndex,
                   sceneReplyCount: saved.sceneReplyCount,
@@ -613,7 +618,7 @@ export default function PublicTestChatPage() {
       }
     })();
     return () => { cancelled = true; };
-  }, [client?.id, roleIdParam, creatorIdParam]);
+  }, [client?.id, sessionToken, roleIdParam, creatorIdParam]);
 
   // Silent background video: muted, autoplay, loop. No Media Session — this is a
   // decorative background only, not active media playback.
@@ -637,12 +642,14 @@ export default function PublicTestChatPage() {
     if (imageUrl) mediaToCheck.push({ url: imageUrl, type: 'image' });
     if (mediaToCheck.length === 0) return;
     try {
-      const { data: unlocked } = await supabase
-        .from('client_media_unlocks')
-        .select('media_url')
-        .eq('client_id', clientId)
-        .in('media_url', mediaToCheck.map(m => m.url));
-      const unlockedSet = new Set((unlocked ?? []).map(r => r.media_url));
+      const { data: unlockedRows, error: unlocksError } = await supabase
+        .rpc('client_get_media_unlocks', {
+          p_client_id: clientId,
+          p_session_token: sessionToken,
+          p_media_urls: mediaToCheck.map(m => m.url),
+        });
+      if (unlocksError) throw unlocksError;
+      const unlockedSet = new Set(((unlockedRows ?? []) as Array<{ media_url: string }>).map(r => r.media_url));
       for (const media of mediaToCheck) {
         if (unlockedSet.has(media.url)) continue;
         const cost = CREDIT_COSTS[media.type];
@@ -657,7 +664,7 @@ export default function PublicTestChatPage() {
     }
     setChatLocked(false);
     setInsufficientInfo(null);
-  }, [scenes]);
+  }, [scenes, sessionToken]);
 
   // Refresh client balance on mount so checkpoint uses latest balance after a page reload
   useEffect(() => {
@@ -675,11 +682,12 @@ export default function PublicTestChatPage() {
     if (!message.trim() || sending || chatLocked || chatEnded) return;
     if (client && roleIdParam && creatorIdParam) {
       supabase
-        .from('client_chat_sessions')
-        .upsert(
-          { client_id: client.id, role_id: roleIdParam, creator_id: creatorIdParam, last_active_at: new Date().toISOString() },
-          { onConflict: 'client_id,role_id,creator_id' }
-        )
+        .rpc('client_save_chat_session', {
+          p_client_id: client.id,
+          p_session_token: sessionToken,
+          p_role_id: roleIdParam,
+          p_creator_id: creatorIdParam,
+        })
         .then(() => {});
     }
     const userMsg: ChatMessage = { role: 'user', content: message.trim() };
@@ -803,13 +811,14 @@ export default function PublicTestChatPage() {
     // stale scene position against the emptied conversation. Media unlocks and
     // credit transactions are untouched.
     if (client?.id) {
-      clearChatHistoryInDb(client.id, roleIdParam, creatorIdParam);
+      clearChatHistoryInDb(client.id, sessionToken, roleIdParam, creatorIdParam);
       supabase
-        .from('client_chat_progress')
-        .delete()
-        .eq('client_id', client.id)
-        .eq('role_id', roleIdParam)
-        .eq('creator_id', creatorIdParam)
+        .rpc('client_clear_chat_progress', {
+          p_client_id: client.id,
+          p_session_token: sessionToken,
+          p_role_id: roleIdParam,
+          p_creator_id: creatorIdParam,
+        })
         .then(() => {});
       dbHistorySavedRef.current = false;
     }
