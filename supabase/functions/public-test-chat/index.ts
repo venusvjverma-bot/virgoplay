@@ -234,7 +234,21 @@ Deno.serve(async (req: Request) => {
         role_id?: string;
         creator_id?: string;
         scene_index?: number;
+        client_id?: string;
+        session_token?: string;
       };
+      // Chat replies require a signed-in client session. The intro (GET)
+      // stays public; only the reply path is gated, before any LLM call.
+      if (!body.client_id || !body.session_token) {
+        return respond({ success: false, error: "Sign in required." }, 401);
+      }
+      const { data: sessionOk, error: sessionErr } = await adminDb.rpc(
+        "verify_client_session",
+        { p_client_id: body.client_id, p_session_token: body.session_token },
+      );
+      if (sessionErr || sessionOk !== true) {
+        return respond({ success: false, error: "Sign in required." }, 401);
+      }
       // scene_index tells the server which scene the client is currently on.
       // The server uses this to inject the correct scene description.
       requestedSceneIndex = typeof body.scene_index === 'number' ? body.scene_index : null;
