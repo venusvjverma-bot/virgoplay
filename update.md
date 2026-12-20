@@ -769,3 +769,22 @@ Newest update at the top. Append new entries below the existing ones after each 
   - `tsc -b --force` exit 0; `npm run build` ✓ built.
 - **Out of scope (untouched):** process_credit_transaction, creator wallets, login/session functions, clients table access, landing ticker, chat UI, credit costs, edge functions (service-role writes unaffected by the revoke+grant).
 - **User-side manual checks recommended:** client chat history restore/progress across devices, admin client panel transactions list, welcome-bonus flows (signup + Google sign-in), media unlock purchases.
+
+## 2026-12-20 — Wallet RPC ownership + verification gates, studio routes gated (approved task)
+
+- **Caller inventory (step 1, no re-investigation needed beyond this):**
+  - `add_test_funds`: browser only — `src/lib/wallet.ts` `addTestFunds()` → `src/pages/dashboard/ChildProfilePage.tsx` (Add Balance button).
+  - `deduct_wallet_balance`: browser only — `src/lib/wallet.ts` `deductGenerationCost()` → `src/components/OffModeExperience.tsx` (Customize AI image), `src/pages/dashboard/RoleStudioPage.tsx` (generation deduction). **No edge function calls either function**; generation flows that spend wallet funds run through these browser calls or service-role table writes, not through `deduct_wallet_balance` server-side.
+- **Migration applied:** `20261220165040_20261220140000_gate_wallet_rpc_functions` (also written to `supabase/migrations/` by the MCP tool). Both functions redefined SECURITY DEFINER with `SET search_path = public`, signatures and return shapes unchanged:
+  - `add_test_funds`: raises `Unauthorized` unless wallet's `creator_id = auth.uid()` AND caller's creator row has `verification_status = 'approved'` OR `is_super_admin = true`.
+  - `deduct_wallet_balance`: same two checks, but returns `{'success': false, 'error': 'Unauthorized'}` (jsonb shape preserved, no exception) so existing callers' error handling keeps working.
+  - EXECUTE revoked from PUBLIC and anon, granted to authenticated (as before).
+- **Studio routes gated (step 3):** `src/components/ProtectedRoute.tsx` gained a `requireVerified` prop — redirects to `/dashboard` (which shows the verification tab) when `verification_status !== 'approved'` and not super admin. Applied in `src/App.tsx` to `/character-studio` and `/character-studio-v2`. Dashboard itself unchanged; verified creators and Mother Creator/super admin unaffected.
+- **Verification (live, via `request.jwt.claims` GUC + real creator ids):**
+  - Verified creator (test.test01, approved) → own wallet: `add_test_funds` returned updated row (balance 2.83), `deduct_wallet_balance` returned `success: true`.
+  - Pending creator → own wallet: `add_test_funds` raised `Unauthorized`; `deduct_wallet_balance` returned `error: 'Unauthorized'`.
+  - Verified creator → another user's wallet: `add_test_funds` raised `Unauthorized`; `deduct_wallet_balance` returned `error: 'Unauthorized'`.
+  - Grants: anon=false for both, authenticated=true for both.
+  - `npx tsc --noEmit -p tsconfig.app.json` clean; `npm run build` ✓ built.
+- **Untouched:** credit costs, generation flow, client chat, login/session functions, clients table, all policies on other tables, edge functions.
+- **User-side manual checks recommended:** Add Balance button on Child Profile (verified child), image/video generation spend (Role Studio, Off-Mode Customize AI), and `/character-studio` / `/character-studio-v2` while pending vs approved.

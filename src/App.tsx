@@ -153,8 +153,8 @@ export default function App() {
             <Route path="/test-chat"            element={<PublicTestChatPage />} />
             <Route path="/promotional-page"     element={<PromotionalPage />} />
             <Route path="/test-companion/:sessionId" element={<ProtectedRoute><TestCompanionPage /></ProtectedRoute>} />
-            <Route path="/character-studio"    element={<ProtectedRoute><CharacterStudioPage /></ProtectedRoute>} />
-            <Route path="/character-studio-v2" element={<ProtectedRoute><CharacterStudioV2Page /></ProtectedRoute>} />
+            <Route path="/character-studio"    element={<ProtectedRoute requireVerified><CharacterStudioPage /></ProtectedRoute>} />
+            <Route path="/character-studio-v2" element={<ProtectedRoute requireVerified><CharacterStudioV2Page /></ProtectedRoute>} />
             <Route path="*"                    element={<Navigate to="/" replace />} />
             </Routes>
           </DevAccessProvider>
