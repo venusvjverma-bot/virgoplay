@@ -702,6 +702,8 @@ export default function PublicTestChatPage() {
       if (roleIdParam) body.role_id = roleIdParam;
       if (creatorIdParam) body.creator_id = creatorIdParam;
       body.scene_index = currentSceneIndex;
+      if (client?.id) body.client_id = client.id;
+      if (sessionToken) body.session_token = sessionToken;
       const res = await fetch(FN_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
