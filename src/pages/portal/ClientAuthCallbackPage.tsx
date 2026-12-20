@@ -32,6 +32,10 @@ export default function ClientAuthCallbackPage() {
 
         const accessToken = sessionData.session.access_token;
 
+        // Read the DOB cookie set by the signup page before the OAuth redirect.
+        const dobMatch = document.cookie.match(/(?:^|;\s*)virgoplay_client_dob=([^;]*)/);
+        const dob = dobMatch ? decodeURIComponent(dobMatch[1]) : '';
+
         // Call the edge function to verify the Google user and get/create the client record
         const response = await fetch(`${supabaseUrl}/functions/v1/client-google-auth`, {
           method: 'POST',
@@ -39,6 +43,7 @@ export default function ClientAuthCallbackPage() {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${accessToken}`,
           },
+          body: JSON.stringify({ date_of_birth: dob || null }),
         });
 
         const data = await response.json();

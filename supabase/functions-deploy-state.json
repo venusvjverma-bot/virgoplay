@@ -7,11 +7,11 @@
     },
     "client-google-auth": {
       "hasChanged": false,
-      "hash": "19d4a39b8242db87ae67751bfc20276547e6b395ff6c01b46719662482dfa5f9"
+      "hash": "e2b5546895b40e195a25ccfa4d7c2a5e542f013701c9681a086ecadd5c07615b"
     },
     "client-signup": {
       "hasChanged": false,
-      "hash": "a820cf608059c6e5f0ca1416698b3a2ced2bbf4343186b5c96ef7f0abce53c30"
+      "hash": "6997f32c4c5e3cf0a601aae800c945519c7a515f6806addcb9f3c9359a4ecd2b"
     },
     "client-verify": {
       "hasChanged": false,

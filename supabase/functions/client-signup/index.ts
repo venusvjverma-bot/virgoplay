@@ -18,13 +18,17 @@ function generateCode(): string {
   return Math.floor(100000 + Math.random() * 900000).toString();
 }
 
+function isValidDob(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(new Date(value + "T00:00:00").getTime());
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
   }
 
   try {
-    const { email, mode } = await req.json() as { email?: string; mode?: string };
+    const { email, mode, date_of_birth } = await req.json() as { email?: string; mode?: string; date_of_birth?: string };
     if (!email || typeof email !== "string" || !email.trim()) {
       return respond({ error: "Email is required" }, 400);
     }
@@ -51,7 +55,7 @@ Deno.serve(async (req: Request) => {
     // Check if a client with this email already exists
     const { data: existing } = await admin
       .from("clients")
-      .select("id, email_verified")
+      .select("id, email_verified, date_of_birth")
       .eq("email", normalizedEmail)
       .maybeSingle();
 
@@ -83,13 +87,17 @@ Deno.serve(async (req: Request) => {
       }
 
       if (existing) {
-        // Exists but not verified — update with a new code
+        // Exists but not verified — update with a new code. Fill date_of_birth only if not already stored.
+        const updatePayload: Record<string, unknown> = {
+          verification_code: code,
+          verification_expires_at: expiresAt,
+        };
+        if (!existing.date_of_birth && isValidDob(date_of_birth)) {
+          updatePayload.date_of_birth = date_of_birth;
+        }
         const { error } = await admin
           .from("clients")
-          .update({
-            verification_code: code,
-            verification_expires_at: expiresAt,
-          })
+          .update(updatePayload)
           .eq("id", existing.id);
         if (error) {
           console.error("[client-signup] update error:", error.message);
@@ -105,6 +113,7 @@ Deno.serve(async (req: Request) => {
             is_active: true,
             verification_code: code,
             verification_expires_at: expiresAt,
+            ...(isValidDob(date_of_birth) ? { date_of_birth } : {}),
           });
         if (error) {
           console.error("[client-signup] insert error:", error.message);

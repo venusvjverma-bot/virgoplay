@@ -14,12 +14,22 @@ function respond(body: unknown, status = 200): Response {
   });
 }
 
+function isValidDob(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(new Date(value + "T00:00:00").getTime());
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
   }
 
   try {
+    let date_of_birth: string | null = null;
+    try {
+      const body = await req.json() as { date_of_birth?: string };
+      if (isValidDob(body?.date_of_birth)) date_of_birth = body.date_of_birth;
+    } catch { /* no body or invalid JSON — DOB stays null */ }
+
     const authHeader = req.headers.get("Authorization");
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return respond({ error: "Missing authorization header." }, 401);
@@ -54,7 +64,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: existing, error: lookupError } = await admin
       .from("clients")
-      .select("id, email, email_verified, is_active")
+      .select("id, email, email_verified, is_active, date_of_birth")
       .eq("email", email)
       .maybeSingle();
 
@@ -73,14 +83,19 @@ Deno.serve(async (req: Request) => {
       // Google has now verified the email — mark it verified and grant welcome credits.
       if (!existing.email_verified) {
         const FREE_CREDITS = 10;
+        const updatePayload: Record<string, unknown> = {
+          email_verified: true,
+          verification_code: null,
+          verification_expires_at: null,
+          credit_balance: FREE_CREDITS,
+        };
+        // Fill DOB on first verification; never overwrite an existing stored value.
+        if (!existing.date_of_birth && date_of_birth) {
+          updatePayload.date_of_birth = date_of_birth;
+        }
         const { error: updateError } = await admin
           .from("clients")
-          .update({
-            email_verified: true,
-            verification_code: null,
-            verification_expires_at: null,
-            credit_balance: FREE_CREDITS,
-          })
+          .update(updatePayload)
           .eq("id", existing.id);
 
         if (updateError) {
@@ -122,6 +137,7 @@ Deno.serve(async (req: Request) => {
         is_active: true,
         credit_balance: FREE_CREDITS,
         full_name: googleUser.user_metadata?.full_name ?? null,
+        ...(date_of_birth ? { date_of_birth } : {}),
       })
       .select("id")
       .single();
@@ -132,7 +148,7 @@ Deno.serve(async (req: Request) => {
       if (insertError.code === "23505") {
         const { data: raceClient, error: raceError } = await admin
           .from("clients")
-          .select("id, is_active, email_verified")
+          .select("id, is_active, email_verified, date_of_birth")
           .eq("email", email)
           .maybeSingle();
 
@@ -143,6 +159,14 @@ Deno.serve(async (req: Request) => {
 
         if (!raceClient.is_active) {
           return respond({ error: "This account has been deactivated. Please contact support." }, 403);
+        }
+
+        // Fill DOB for the race-condition client if not already stored.
+        if (!raceClient.date_of_birth && date_of_birth) {
+          await admin
+            .from("clients")
+            .update({ date_of_birth })
+            .eq("id", raceClient.id);
         }
 
         // Issue session token for race-condition client

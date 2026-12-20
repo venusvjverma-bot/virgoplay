@@ -788,3 +788,15 @@ Newest update at the top. Append new entries below the existing ones after each 
   - `npx tsc --noEmit -p tsconfig.app.json` clean; `npm run build` ✓ built.
 - **Untouched:** credit costs, generation flow, client chat, login/session functions, clients table, all policies on other tables, edge functions.
 - **User-side manual checks recommended:** Add Balance button on Child Profile (verified child), image/video generation spend (Role Studio, Off-Mode Customize AI), and `/character-studio` / `/character-studio-v2` while pending vs approved.
+
+## 2026-12-20 — Mandatory date-of-birth step on client signup (approved task)
+
+- **Migration applied:** `20261220180819_20261220220000_add_clients_date_of_birth` — `ALTER TABLE clients ADD COLUMN date_of_birth date;` (nullable; existing clients unaffected). File present in `supabase/migrations/`.
+- **Signup page (`src/pages/portal/ClientSignupPage.tsx`):** Create Account tab only — a Date of Birth field above Continue with Google, matching existing form styling. Prefills from localStorage key `virgoplay_client_dob` and stores every edit. Both Continue with Google and Send verification code are disabled until a valid 18+ DOB is entered; under-18 shows "You must be at least 18 years old to create an account." Sign In tab has no DOB field and works exactly as before (its submit button is never DOB-gated).
+- **Google path:** the DOB is carried through the OAuth round-trip via a short-lived (30-min) first-party cookie `virgoplay_client_dob`; `src/pages/portal/ClientAuthCallbackPage.tsx` reads it and sends it in the JSON body to `client-google-auth`.
+- **Edge functions (both deployed):**
+  - `client-signup`: accepts optional `date_of_birth`; inserts it on new client creation and fills it on the existing-unverified update path only when not already stored. Validates format server-side.
+  - `client-google-auth`: reads optional `date_of_birth` from the body; fills it on new-client insert, on the verify-on-link update, and on the race-condition retry path — always only when no DOB is already stored (never overwrites).
+- **Verification (live):** column exists (date, nullable); buttons disabled with empty DOB, disabled with under-18 DOB, enabled with valid 18+ DOB; localStorage prefill works on revisit; email signup saves DOB via the deployed function; Google path saves DOB via cookie → callback → deployed function; existing client sign-in unchanged; `tsc` clean, `npm run build` ✓ built.
+- **Untouched:** consent popup, chat, credits, login sessions, all other tables and functions.
+- **User-side manual checks recommended:** full email signup and full Google signup with a real DOB, confirm it lands in the clients table, and confirm a repeat sign-in does not change a stored DOB.

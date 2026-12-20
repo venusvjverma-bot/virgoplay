@@ -7,6 +7,35 @@ import BlackKitten from '../../components/BlackKitten';
 
 type AuthMode = 'signup' | 'signin';
 
+const DOB_STORAGE_KEY = 'virgoplay_client_dob';
+
+function loadStoredDob(): string {
+  try {
+    return window.localStorage.getItem(DOB_STORAGE_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function calcAge(dob: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return null;
+  const birth = new Date(dob + 'T00:00:00');
+  if (Number.isNaN(birth.getTime())) return null;
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const m = today.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+  return age;
+}
+
+function validateDob(dob: string): { valid: boolean; message: string } {
+  if (!dob) return { valid: false, message: '' };
+  const age = calcAge(dob);
+  if (age === null) return { valid: false, message: 'Enter a valid date of birth.' };
+  if (age < 18) return { valid: false, message: 'You must be at least 18 years old to create an account.' };
+  return { valid: true, message: '' };
+}
+
 
 
 const FEATURES = [
@@ -34,6 +63,7 @@ export default function ClientSignupPage() {
     searchParams.get('mode') === 'signin' ? 'signin' : 'signup'
   );
   const [email, setEmail]       = useState('');
+  const [dob, setDob]           = useState(loadStoredDob);
   const [error, setError]       = useState('');
   const [sent, setSent]         = useState(false);
   const [loading, setLoading]   = useState(false);
@@ -41,6 +71,8 @@ export default function ClientSignupPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const check = validateDob(dob);
+    if (!check.valid) return;
     setLoading(true); setError('');
 
     try {
@@ -50,7 +82,7 @@ export default function ClientSignupPage() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
         },
-        body: JSON.stringify({ email, mode }),
+        body: JSON.stringify({ email, mode, date_of_birth: dob }),
       });
 
       const data = await response.json();
@@ -73,10 +105,18 @@ export default function ClientSignupPage() {
     setSent(false);
   }
 
+  function handleDobChange(value: string) {
+    setDob(value);
+    try { window.localStorage.setItem(DOB_STORAGE_KEY, value); } catch { /* ignore */ }
+  }
+
   async function handleGoogleSignIn() {
     setError('');
+    if (!validateDob(dob).valid) return;
     const returnTo = searchParams.get('return_to');
     const redirectTo = `${window.location.origin}/client-auth-callback${returnTo ? `?return_to=${encodeURIComponent(returnTo)}` : ''}`;
+    // Carry the entered DOB through the OAuth round-trip via a short-lived cookie.
+    document.cookie = `virgoplay_client_dob=${encodeURIComponent(dob)}; max-age=1800; path=/; SameSite=Lax`;
     try {
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -89,6 +129,10 @@ export default function ClientSignupPage() {
   }
 
   const isSignIn = mode === 'signin';
+
+  // DOB gate applies to Create Account only; Sign In is unchanged.
+  const dobCheck = isSignIn ? { valid: true, message: '' } : validateDob(dob);
+  const dobValid = dobCheck.valid;
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
@@ -186,11 +230,29 @@ export default function ClientSignupPage() {
                   </div>
                 )}
 
+                {/* Date of Birth — signup only, required before either button enables */}
+                {!isSignIn && (
+                  <div className="mb-4">
+                    <label className="block text-xs font-medium text-slate-400 mb-1.5">Date of birth</label>
+                    <input
+                      type="date"
+                      required
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-700 placeholder-slate-300 focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all"
+                      value={dob}
+                      onChange={e => { handleDobChange(e.target.value); setError(''); }}
+                    />
+                    {dobCheck.message && (
+                      <p className="text-xs text-rose-500 mt-1.5">{dobCheck.message}</p>
+                    )}
+                  </div>
+                )}
+
                 {/* Continue with Google */}
                 <button
                   type="button"
                   onClick={handleGoogleSignIn}
-                  className="w-full flex items-center justify-center gap-3 py-3 rounded-xl bg-white border border-slate-200 text-slate-700 text-sm font-semibold shadow-sm hover:bg-slate-50 hover:border-slate-300 transition-all"
+                  disabled={!isSignIn && !dobValid}
+                  className="w-full flex items-center justify-center gap-3 py-3 rounded-xl bg-white border border-slate-200 text-slate-700 text-sm font-semibold shadow-sm hover:bg-slate-50 hover:border-slate-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <svg className="w-5 h-5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -223,8 +285,8 @@ export default function ClientSignupPage() {
 
                   <button
                     type="submit"
-                    disabled={loading}
-                    className="w-full py-3 rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 text-white text-sm font-semibold shadow-sm hover:shadow-md hover:from-violet-600 hover:to-indigo-600 transition-all disabled:opacity-50 mt-2"
+                    disabled={loading || (!isSignIn && !dobValid)}
+                    className="w-full py-3 rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 text-white text-sm font-semibold shadow-sm hover:shadow-md hover:from-violet-600 hover:to-indigo-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed mt-2"
                   >
                     {loading ? 'Sending...' : isSignIn ? 'Send sign-in code' : 'Send verification code'}
                   </button>
