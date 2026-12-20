@@ -196,10 +196,7 @@ function ClientDetailPanel({
   const loadTransactions = useCallback(async () => {
     setTxLoading(true);
     const { data, error } = await supabase
-      .from('client_spending_history')
-      .select('id, client_id, credits, transaction_type, description, created_at')
-      .eq('client_id', client.id)
-      .order('created_at', { ascending: false });
+      .rpc('admin_get_client_spending_history', { p_client_id: client.id });
     if (error) {
       console.error('Failed to load transactions:', error.message);
     } else {

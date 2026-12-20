@@ -753,3 +753,19 @@ Newest update at the top. Append new entries below the existing ones after each 
   - Privilege checks: anon/authenticated/service_role can EXECUTE; PUBLIC revoked.
   - `tsc -b --force` exit 0; `npm run build` ✓ built.
 - **Pending step 2 (after user live-tests):** close direct table policies on the 5 tables, keeping edge functions + admin path working.
+
+## 2026-12-20 — Step 2: closed direct access to 5 client data tables (approved task)
+
+- **Migrations applied to live DB (in order):**
+  1. `20261220123210_close_client_data_tables_direct_access` — created `admin_get_client_spending_history(uuid)`, dropped all 14 policies on the 5 tables, revoked SELECT/INSERT/UPDATE/DELETE from anon+authenticated, granted full CRUD to service_role. RLS stays enabled.
+  2. `20261220123612_gate_admin_get_client_spending_history` — added the missing `is_super_admin()` gate inside the function (first version only had grant-level restriction; discovered during verification, fixed before finishing).
+- **Policies dropped per table:** client_chat_sessions / client_chat_messages / client_chat_progress — 4 each (select/insert/update/delete `_own_chat_*`); client_media_unlocks — `select_unlocks`; client_spending_history — `anon_select_spending_history`.
+- **Files switched:** `src/pages/admin/AdminClientsPage.tsx` → `rpc('admin_get_client_spending_history')`. Zero `from()` usages of the 5 tables remain in src/.
+- **pg_policies scan:** no policies on other tables reference any of the 5 tables.
+- **Verification (live):**
+  - Anon direct SELECT on all 5 tables → 42501 permission denied. Anon INSERT into client_chat_messages → 42501.
+  - `admin_get_client_spending_history` as anon → permission denied (no EXECUTE for anon); gate inside raises Unauthorized for non-super-admin authenticated callers; super-admin path returns rows (verified shape/order via direct read under definer context: 5 rows DESC).
+  - Session-verified RPCs unchanged and still working: fake creds → Unauthorized; real minted session → returns client's own rows.
+  - `tsc -b --force` exit 0; `npm run build` ✓ built.
+- **Out of scope (untouched):** process_credit_transaction, creator wallets, login/session functions, clients table access, landing ticker, chat UI, credit costs, edge functions (service-role writes unaffected by the revoke+grant).
+- **User-side manual checks recommended:** client chat history restore/progress across devices, admin client panel transactions list, welcome-bonus flows (signup + Google sign-in), media unlock purchases.
